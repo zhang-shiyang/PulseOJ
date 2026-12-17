@@ -11,9 +11,9 @@
 #include <vector>
 #include <cstdio>
 #include <cstdlib>
-#include <boost/algorithm/string.hpp>
+#include <cerrno>
 
-const std::string temp_path = "./temp/";
+const std::string temp_path = "/tmp/pulseoj_temp/";
 
 namespace UtilModule
 {
@@ -90,6 +90,14 @@ namespace UtilModule
     class FileUtil
     {
     public:
+        static void EnsureDir(const std::string &dir_path)
+        {
+            if (mkdir(dir_path.c_str(), 0755) != 0 && errno != EEXIST)
+            {
+                // Ignore if already exists
+            }
+        }
+
         // 判断文件是否存在
         static bool IsFileExists(const std::string &path_name)
         {
@@ -145,10 +153,22 @@ namespace UtilModule
     class StringUtil
     {
     public:
-        // 分隔字符串,合并连续分隔符    target出参
+        // 分隔字符串, 合并连续分隔符（纯 C++11，移除 Boost 依赖）
         static void SplitString(const std::string &src, std::vector<std::string> *target, const std::string &sep)
         {
-            boost::split(*target, src, boost::is_any_of(sep), boost::algorithm::token_compress_on);
+            target->clear();
+            size_t start = src.find_first_not_of(sep);
+            while (start != std::string::npos)
+            {
+                size_t end = src.find_first_of(sep, start);
+                if (end == std::string::npos)
+                {
+                    target->push_back(src.substr(start));
+                    break;
+                }
+                target->push_back(src.substr(start, end - start));
+                start = src.find_first_not_of(sep, end);
+            }
         }
     };
 }

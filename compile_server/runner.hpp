@@ -54,14 +54,14 @@ namespace ns_runner
 
             if (_stdin_fd < 0 || _stdout_fd < 0 || _stderr_fd < 0)
             {
-                LOG(LogLevel::ERROR) << "运行时打开标准文件失败";
+                OJ_LOG(LogLevel::ERROR) << "运行时打开标准文件失败";
                 return -1;
             }
 
             pid_t pid = fork();
             if (pid < 0)
             {
-                LOG(LogLevel::ERROR) << "运行时创建子进程失败";
+                OJ_LOG(LogLevel::ERROR) << "运行时创建子进程失败";
                 close(_stdin_fd);
                 close(_stdout_fd);
                 close(_stderr_fd);
@@ -91,7 +91,7 @@ namespace ns_runner
 
                 int status = 0; 
                 waitpid(pid, &status, 0);
-                LOG(LogLevel::INFO) << "运行完毕, info: " << (status & 0x7F);
+                OJ_LOG(LogLevel::INFO) << "运行完毕, info: " << (status & 0x7F);
                 return status & 0x7F;
             }
         }

@@ -2,60 +2,85 @@
 
 #include <iostream>
 #include <string>
-#include <ctemplate/template.h>
+#include <vector>
 
+#include "../comm/Util.hpp"
 #include "oj_model.hpp"
 
 namespace ns_view
 {
     using namespace ns_model;
+    using namespace UtilModule;
 
-    // HTML模板目录
+    // HTML 模板目录
     const std::string template_path = "./template_html/";
 
-    // 视图层：负责把数据渲染成网页
+    // 轻量零依赖 HTML 模板渲染器（替代外部 ctemplate 依赖）
     class View
     {
     public:
         View() = default;
         ~View() = default;
 
-        // 渲染题目列表页面
         void AllExpandHtml(const std::vector<Question> &questions, std::string *html)
         {
-            std::string src_html = template_path + "all_questions.html"; // 列表页模板
-            ctemplate::TemplateDictionary root("all_questions");         // 数据字典
-
-            // 循环向模板注入题目数据
-            for (const auto &q : questions)
+            std::string tpl;
+            if (!FileUtil::ReadFile(template_path + "all_questions.html", &tpl, true))
             {
-                ctemplate::TemplateDictionary *sub = root.AddSectionDictionary("questions_list");
-                sub->SetValue("number", q.number); // 题号
-                sub->SetValue("title", q.title);   // 标题
-                sub->SetValue("star", q.star);     // 难度
+                *html = "<h1>Failed to load all_questions.html</h1>";
+                return;
             }
 
-            // 渲染生成最终HTML
-            ctemplate::Template *tpl = ctemplate::Template::GetTemplate(src_html, ctemplate::DO_NOT_STRIP);
-            tpl->Expand(html, &root);
+            const std::string open_tag = "{{#questions_list}}";
+            const std::string close_tag = "{{/questions_list}}";
+            size_t start = tpl.find(open_tag);
+            size_t end = tpl.find(close_tag);
+            if (start == std::string::npos || end == std::string::npos || end < start)
+            {
+                *html = tpl;
+                return;
+            }
+
+            std::string row_tpl = tpl.substr(start + open_tag.size(), end - (start + open_tag.size()));
+            std::string rows;
+            for (const auto &q : questions)
+            {
+                std::string row = row_tpl;
+                replaceAll(row, "{{number}}", q.number);
+                replaceAll(row, "{{title}}", q.title);
+                replaceAll(row, "{{star}}", q.star);
+                rows += row;
+            }
+
+            *html = tpl.substr(0, start) + rows + tpl.substr(end + close_tag.size());
         }
 
-        // 渲染单题详情页面
         void OneExpandHtml(const ns_model::Question &q, std::string *html)
         {
-            std::string src_html = template_path + "one_question.html"; // 单题页模板
-            ctemplate::TemplateDictionary root("one_question");         // 数据字典
+            std::string tpl;
+            if (!FileUtil::ReadFile(template_path + "one_question.html", &tpl, true))
+            {
+                *html = "<h1>Failed to load one_question.html</h1>";
+                return;
+            }
+            replaceAll(tpl, "{{number}}", q.number);
+            replaceAll(tpl, "{{title}}", q.title);
+            replaceAll(tpl, "{{star}}", q.star);
+            replaceAll(tpl, "{{desc}}", q.desc);
+            replaceAll(tpl, "{{pre_code}}", q.header);
+            *html = tpl;
+        }
 
-            // 填充单题信息
-            root.SetValue("number", q.number);
-            root.SetValue("title", q.title);
-            root.SetValue("star", q.star);
-            root.SetValue("desc", q.desc);       // 题目描述
-            root.SetValue("pre_code", q.header); // 代码模板
-
-            // 渲染生成最终HTML
-            ctemplate::Template *tpl = ctemplate::Template::GetTemplate(src_html, ctemplate::DO_NOT_STRIP);
-            tpl->Expand(html, &root);
+    private:
+        static void replaceAll(std::string &str, const std::string &from, const std::string &to)
+        {
+            if (from.empty()) return;
+            size_t pos = 0;
+            while ((pos = str.find(from, pos)) != std::string::npos)
+            {
+                str.replace(pos, from.size(), to);
+                pos += to.size();
+            }
         }
     };
-}
+} // namespace ns_view

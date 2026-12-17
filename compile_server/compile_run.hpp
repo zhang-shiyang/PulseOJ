@@ -1,7 +1,7 @@
 #pragma once
 
 #include <signal.h>
-#include <jsoncpp/json/json.h>
+#include <json/json.h>
 #include "../comm/Log.hpp"
 #include "../comm/Util.hpp"
 #include "compiler.hpp"
@@ -88,6 +88,9 @@ namespace ns_compile_and_run
                 status_code = -1;
                 goto END;
             }
+
+            // 确保临时编译目录存在
+            FileUtil::EnsureDir(temp_path);
 
             // 生成唯一文件名
             file_name = FileUtil::UniqFileName();

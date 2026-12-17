@@ -43,7 +43,10 @@ namespace ns_model
     public:
         Model()
         {
-            assert(LoadQuestionList(questions_list));
+            if (!LoadQuestionList(questions_list))
+            {
+                OJ_LOG(LogLevel::FATAL) << "初始化加载题库失败";
+            }
         }
 
         // 加载题目列表文件
@@ -52,7 +55,7 @@ namespace ns_model
             std::ifstream in(questions_list);
             if (!in.is_open())
             {
-                LOG(LogLevel::FATAL) << "加载题库失败, 请检查题库文件";
+                OJ_LOG(LogLevel::FATAL) << "加载题库失败, 请检查题库文件";
                 return false;
             }
 
@@ -63,7 +66,7 @@ namespace ns_model
                 StringUtil::SplitString(line, &tokens, " ");
                 if (tokens.size() != 5)
                 {
-                    LOG(LogLevel::WARNING) << "加载题目格式错误";
+                    OJ_LOG(LogLevel::WARNING) << "加载题目格式错误";
                     continue;
                 }
 
@@ -82,7 +85,7 @@ namespace ns_model
                 questions[q.number] = q;
             }
 
-            LOG(LogLevel::INFO) << "加载题库成功";
+            OJ_LOG(LogLevel::INFO) << "加载题库成功";
             in.close();
             return true;
         }
@@ -92,7 +95,7 @@ namespace ns_model
         {
             if (questions.empty())
             {
-                LOG(LogLevel::ERROR) << "获取题库失败";
+                OJ_LOG(LogLevel::ERROR) << "获取题库失败";
                 return false;
             }
             for (const auto &kv : questions)
@@ -109,7 +112,7 @@ namespace ns_model
             auto it = questions.find(number);
             if (it == questions.end())
             {
-                LOG(LogLevel::ERROR) << "题目不存在: " << number;
+                OJ_LOG(LogLevel::ERROR) << "题目不存在: " << number;
                 return false;
             }
 

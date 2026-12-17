@@ -17,13 +17,13 @@ namespace MutexModule
         // 加锁
         void Lock()
         {
-            int n = pthread_mutex_lock(&_mutex);
+            (void)pthread_mutex_lock(&_mutex);
         }
 
         // 解锁
         void Unlock()
         {
-            int n = pthread_mutex_unlock(&_mutex);
+            (void)pthread_mutex_unlock(&_mutex);
         }
 
         // 获取锁指针

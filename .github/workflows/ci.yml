@@ -1,0 +1,27 @@
+name: PulseOJ CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y libjsoncpp-dev pkg-config
+
+      - name: Configure CMake (Release, FetchContent PulseRPC + PulseNet)
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build PulseOJ & E2E Test
+        run: cmake --build build --target compile_worker oj_server oj_e2e_test -j
+
+      - name: Run PulseOJ Distributed E2E Tests (Compile/Run, Failover, PulseConfig Hot-Reload)
+        run: ./build/oj_e2e_test

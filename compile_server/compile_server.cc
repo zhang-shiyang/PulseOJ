@@ -1,38 +1,37 @@
+#include <cstdlib>
+#include <iostream>
+#include <string>
+
 #include "compile_run.hpp"
-#include "../comm/httplib.h"
+#include "rpc/server/servers.hpp"
 
 using namespace ns_compile_and_run;
-using namespace httplib;
 
-void Usage(std::string proc)
-{
-    std::cerr << "Usage: " << "\n\t" << proc << " port" << std::endl;
-}
-
-// HTTP服务主入口: 提供在线编译运行接口
+// Distributed Judge Worker powered by PulseRPC (PulseNet backend)
 int main(int argc, char *argv[])
 {
-    if (argc != 2)
-    {
-        Usage(argv[0]);
-        return 1;
-    }
+    int port = (argc > 1) ? std::atoi(argv[1]) : 9201;
+    std::string reg_ip = (argc > 2) ? argv[2] : "127.0.0.1";
+    int reg_port = (argc > 3) ? std::atoi(argv[3]) : 8080;
+    int io_threads = (argc > 4) ? std::atoi(argv[4]) : 2;
+    int worker_threads = (argc > 5) ? std::atoi(argv[5]) : 4;
 
-    Server svr;
+    ILOG("Starting PulseOJ CompileWorker on 127.0.0.1:%d (registry=%s:%d, io=%d, workers=%d)",
+         port, reg_ip.c_str(), reg_port, io_threads, worker_threads);
 
-    // 注册服务接口: 接收JSON, 处理后返回JSON
-    svr.Post("/compile_and_run", [](const Request &req, Response &resp)
+    rpc::server::RpcServer server(rpc::Address("127.0.0.1", port), true,
+                                  rpc::Address(reg_ip, reg_port),
+                                  io_threads, worker_threads);
+
+    server.registerTypedMethod("CompileAndRun", [](const std::string &in_json) -> std::string {
+        std::string out_json;
+        if (!in_json.empty())
         {
-        std::string in_json = req.body; 
-        std::string out_json; // 出参
+            CompileAndRun::Start(in_json, &out_json);
+        }
+        return out_json;
+    });
 
-        if(!in_json.empty())
-        {
-            CompileAndRun::Start(in_json,&out_json);
-            resp.set_content(out_json,"application/json;charset=utf-8");
-        } });
-
-    // 启动服务器, 监听全部网卡
-    svr.listen("0.0.0.0", atoi(argv[1]));
+    server.start();
     return 0;
 }

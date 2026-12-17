@@ -95,7 +95,7 @@ namespace LogModule
     };
 
     // 日志等级转字符串
-    std::string LevelStr(LogLevel level)
+    inline std::string LevelStr(LogLevel level)
     {
         switch (level)
         {
@@ -115,7 +115,7 @@ namespace LogModule
     }
 
     // 获取格式化时间字符串(线程安全)
-    std::string GetTimeStamp()
+    inline std::string GetTimeStamp()
     {
         time_t curr = time(nullptr);
         struct tm curr_tm; // 出参
@@ -203,10 +203,14 @@ namespace LogModule
         std::unique_ptr<LogStrategy> _fflush_strategy;
     };
 
-    Logger logger; 
+    inline Logger &DefaultLogger()
+    {
+        static Logger instance;
+        return instance;
+    }
 
-// 简化调用宏
-#define LOG(level) logger(level, __FILE__, __LINE__)
-#define Enable_Console_Log_Strategy() logger.EnableConsoleLogStrategy()
-#define Enable_File_Log_Strategy() logger.EnableFileLogStrategy()
+// 简化调用宏（避免与 PulseRPC 的 LOG 宏冲突）
+#define OJ_LOG(level) LogModule::DefaultLogger()(level, __FILE__, __LINE__)
+#define Enable_Console_Log_Strategy() LogModule::DefaultLogger().EnableConsoleLogStrategy()
+#define Enable_File_Log_Strategy() LogModule::DefaultLogger().EnableFileLogStrategy()
 }

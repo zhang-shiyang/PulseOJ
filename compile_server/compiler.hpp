@@ -27,7 +27,7 @@ namespace ns_compiler
             pid_t pid = fork();
             if (pid < 0)
             {
-                LOG(LogLevel::ERROR) << "创建子进程失败";
+                OJ_LOG(LogLevel::ERROR) << "创建子进程失败";
                 return false;
             }
             else if (pid == 0)
@@ -37,7 +37,7 @@ namespace ns_compiler
                 int _stderr = open(PathUtil::CompileError(file_name).c_str(), O_CREAT | O_WRONLY, 0644);
                 if (_stderr < 0)
                 {
-                    LOG(LogLevel::WARNING) << "打开stderr文件失败";
+                    OJ_LOG(LogLevel::WARNING) << "打开stderr文件失败";
                     exit(1);
                 }
                 
@@ -48,7 +48,7 @@ namespace ns_compiler
                 execlp("g++", "g++", "-o", PathUtil::Exe(file_name).c_str(), PathUtil::Src(file_name).c_str(),
                        "-D", "COMPILER_ONLINE", "-std=c++11", nullptr);
 
-                LOG(LogLevel::ERROR) << "启动编译器g++失败";
+                OJ_LOG(LogLevel::ERROR) << "启动编译器g++失败";
                 exit(2);
             }
             else
@@ -57,11 +57,11 @@ namespace ns_compiler
                 waitpid(pid, nullptr, 0);
                 if (FileUtil::IsFileExists(PathUtil::Exe(file_name)))
                 {
-                    LOG(LogLevel::INFO) << PathUtil::Src(file_name) << "编译成功";
+                    OJ_LOG(LogLevel::INFO) << PathUtil::Src(file_name) << "编译成功";
                     return true;
                 }
             }
-            LOG(LogLevel::ERROR) << "编译失败, 未生成可执行程序";
+            OJ_LOG(LogLevel::ERROR) << "编译失败, 未生成可执行程序";
             return false;
         }
     };
