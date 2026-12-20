@@ -1,87 +1,481 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>这是我的个人OJ系统</title>
-    <style>
-        /* 全局样式重置*/
-        * {
-            margin: 0px;
-            padding: 0px;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PulseOJ — 分布式在线判题平台</title>
+  <style>
+    :root {
+      --bg: #0f1014;
+      --surface: #1a1b1f;
+      --surface-2: #22242a;
+      --surface-hover: #2a2d35;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #eff1f6;
+      --text-2: #9ca3af;
+      --text-3: #6b7280;
+      --brand: #ffa116;
+      --brand-hover: #ffb443;
+      --green: #2cbb5d;
+      --teal: #00b8a3;
+      --red: #ff375f;
+      --blue: #38bdf8;
+      --mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
 
-        html,
-        body {
-            width: 100%;
-            height: 100%;
-        }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
 
-        /* 导航栏样式 */
-        .container .navbar {
-            width: 100%;
-            height: 50px;
-            background-color: black;
-            overflow: hidden;
-        }
+    /* Top Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: 54px;
+      background: rgba(26, 27, 31, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 24px;
+    }
+    .nav-inner {
+      width: 100%;
+      max-width: 1200px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-left { display: flex; align-items: center; gap: 28px; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+    .brand-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #ffa116, #ff6b00);
+      display: grid;
+      place-items: center;
+      color: #0f1014;
+      font-weight: 900;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 6px; }
+    .nav-link {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      color: var(--text-2);
+      transition: background .15s, color .15s;
+    }
+    .nav-link:hover, .nav-link.active {
+      color: var(--text);
+      background: var(--surface-hover);
+    }
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--text-2);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(44, 187, 93, 0.7);
+    }
+    .dot.maint { background: var(--brand); box-shadow: 0 0 8px rgba(255, 161, 22, 0.7); }
+    .dot.err { background: var(--red); box-shadow: 0 0 8px rgba(255, 55, 95, 0.7); }
 
-        /* 导航栏链接 */
-        .container .navbar a {
-            display: inline-block;
-            width: 80px;
-            color: white;
-            font-size: large;
-            line-height: 50px;
-            text-decoration: none;
-            text-align: center;
-        }
+    /* Hero */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 56px 24px 72px;
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 48px;
+      align-items: center;
+      margin-bottom: 64px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 161, 22, 0.1);
+      border: 1px solid rgba(255, 161, 22, 0.25);
+      color: var(--brand);
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      font-size: 42px;
+      line-height: 1.18;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      margin-bottom: 16px;
+    }
+    .hero h1 span { color: var(--brand); }
+    .hero p {
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--text-2);
+      margin-bottom: 28px;
+      max-width: 520px;
+    }
+    .cta-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform .12s, background .15s, border-color .15s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--brand);
+      color: #0f1014;
+    }
+    .btn-primary:hover { background: var(--brand-hover); }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover { background: var(--surface-hover); }
 
-        /* 鼠标悬浮效果 */
-        .container .navbar a:hover {
-            background-color: green;
-        }
-        .container .navbar .login {
-            float: right;
-        }
+    /* Code Preview Window */
+    .preview-win {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .win-bar {
+      height: 38px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-2);
+      font-family: var(--mono);
+    }
+    .dots { display: flex; gap: 6px; }
+    .dots span { width: 10px; height: 10px; border-radius: 50%; }
+    .dots span:nth-child(1) { background: #ff5f56; }
+    .dots span:nth-child(2) { background: #ffbd2e; }
+    .dots span:nth-child(3) { background: #27c93f; }
+    .win-code {
+      padding: 18px 20px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.65;
+      color: #d4d8e2;
+      overflow-x: auto;
+    }
+    .kw { color: #c678dd; }
+    .ty { color: #e5c07b; }
+    .fn { color: #61afef; }
+    .num { color: #d19a66; }
+    .cm { color: #6b7280; }
+    .win-footer {
+      border-top: 1px solid var(--border);
+      background: rgba(44, 187, 93, 0.08);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .verdict-ok { color: var(--green); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .verdict-meta { color: var(--text-2); font-family: var(--mono); }
 
-        /* 内容区域居中 */
-        .container .content {
-            width: 800px;
-            margin: 0px auto;
-            text-align: center;
-            margin-top: 200px;
-        }
+    /* Feature Grid */
+    .section-title {
+      font-size: 18px;
+      font-weight: 650;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 48px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      transition: border-color .15s;
+    }
+    .card:hover { border-color: var(--border-strong); }
+    .card-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-family: var(--mono);
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: var(--surface-2);
+      color: var(--brand);
+      margin-bottom: 12px;
+    }
+    .card h3 { font-size: 15px; font-weight: 650; margin-bottom: 8px; }
+    .card p { font-size: 13px; line-height: 1.65; color: var(--text-2); }
 
-        /* 内容文本样式 */
-        .container .content .font_ {
-            display: block;
-            margin-top: 20px;
-            text-decoration: none;
-        }
-    </style>
+    /* Recent Submissions */
+    .sub-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .sub-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .sub-table th {
+      text-align: left;
+      padding: 11px 16px;
+      color: var(--text-3);
+      font-weight: 500;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .sub-table td {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-2);
+    }
+    .sub-table tr:last-child td { border-bottom: none; }
+    .sub-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .pill.ok { background: rgba(44, 187, 93, 0.14); color: var(--green); }
+    .pill.warn { background: rgba(255, 161, 22, 0.14); color: var(--brand); }
+    .pill.err { background: rgba(255, 55, 95, 0.14); color: var(--red); }
+
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 22px 24px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-3);
+    }
+    .footer a { color: var(--text-2); margin: 0 8px; }
+    .footer a:hover { color: var(--brand); }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; gap: 28px; }
+      .grid-3 { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 32px; }
+    }
+  </style>
 </head>
-
 <body>
-    <div class="container">
-        <!-- 顶部导航栏 -->
-        <div class="navbar">
-            <a href="/">首页</a>
-            <a href="/all_questions">题库</a>
-            <a href="#">竞赛</a>
-            <a href="#">讨论</a>
-            <a href="#">求职</a>
-            <a class="login" href="#">登录</a>
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="/" class="brand">
+          <span class="brand-icon">&lt;/&gt;</span>
+          <span>PulseOJ</span>
+        </a>
+        <nav class="nav-links">
+          <a href="/" class="nav-link active">首页</a>
+          <a href="/all_questions" class="nav-link">题库</a>
+          <a href="http://localhost:8085" target="_blank" class="nav-link">PulseConfig 运维台</a>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <div class="status-pill" id="healthPill">
+          <span class="dot" id="healthDot"></span>
+          <span id="healthText">检测集群状态...</span>
         </div>
-
-        <!-- 主页内容 -->
-        <div class="content">
-            <h1 class="font_">欢迎来到我的OnlineJudge平台</h1>
-            <p class="font_">这个我个人独立开发的在线OJ平台</p>
-            <a class="font_" href="/all_questions">点击我开始编程啦!</a>
-        </div>
+      </div>
     </div>
-</body>
+  </header>
 
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">PulseNet · PulseRPC · PulseConfig 三层自研底座</div>
+        <h1>面向算法与工程的<br><span>分布式在线判题平台</span></h1>
+        <p>
+          基于自研 C++11 Reactor 网络引擎与分布式 RPC 框架构建。支持判题节点动态注册发现、异步判题队列、故障自动转移、内核级 seccomp-BPF 安全沙箱，以及免重启的配置热管控。
+        </p>
+        <div class="cta-row">
+          <a href="/all_questions" class="btn btn-primary">开始刷题 →</a>
+          <a href="/question/3" class="btn btn-secondary">快速体验第 3 题（爬楼梯）</a>
+        </div>
+      </div>
+
+      <div class="preview-win">
+        <div class="win-bar">
+          <div class="dots"><span></span><span></span><span></span></div>
+          <span>3. climbStairs.cpp — C++11</span>
+        </div>
+        <pre class="win-code"><span class="kw">class</span> <span class="ty">Solution</span> {
+<span class="kw">public</span>:
+    <span class="kw">int</span> <span class="fn">climbStairs</span>(<span class="kw">int</span> n) {
+        <span class="kw">if</span> (n &lt;= <span class="num">2</span>) <span class="kw">return</span> n;
+        <span class="kw">int</span> a = <span class="num">1</span>, b = <span class="num">2</span>;
+        <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">3</span>; i &lt;= n; ++i) {
+            <span class="kw">int</span> c = a + b; a = b; b = c;
+        }
+        <span class="kw">return</span> b;
+    }
+}; <span class="cm">// seccomp-BPF sandbox + wall-clock guard</span></pre>
+        <div class="win-footer">
+          <span class="verdict-ok">✓ 编译运行成功 · 通过全部测试用例</span>
+          <span class="verdict-meta">PulseRPC · Async Queue</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-title">核心架构能力</div>
+    <section class="grid-3">
+      <div class="card">
+        <span class="card-tag">PulseRPC + PulseNet</span>
+        <h3>动态判题集群与故障转移</h3>
+        <p>判题节点启动后自动向注册中心上报，Web 网关通过轮询负载均衡分发编译任务；任意节点宕机自动重试切流，支持水平扩缩容。</p>
+      </div>
+      <div class="card">
+        <span class="card-tag">seccomp-BPF + RLIMIT</span>
+        <h3>内核级安全沙箱与双超时</h3>
+        <p>内置零依赖 Linux seccomp-BPF 过滤器，拦截 fork / socket / unlink 等危险系统调用（SIGSYS 强杀），叠加 CPU/内存/文件上限与墙钟强杀防 sleep 挂死。</p>
+      </div>
+      <div class="card">
+        <span class="card-tag">Async Pool + PulseConfig</span>
+        <h3>异步判题队列与热运维开关</h3>
+        <p>提交接口毫秒级返回 submission_id，后台线程池并发调度判题；订阅 Pub/Sub 配置变更，可在 PulseConfig 控制台一键热切换维护模式与超时阈值。</p>
+      </div>
+    </section>
+
+    <div class="section-title">
+      <span>最近提交记录</span>
+      <a href="/all_questions" style="font-size:13px;color:var(--brand);font-weight:500;">进入题库 →</a>
+    </div>
+    <section class="sub-box">
+      <table class="sub-table">
+        <thead>
+          <tr>
+            <th>提交 ID</th>
+            <th>题号</th>
+            <th>状态 / 判题结果</th>
+            <th>耗时</th>
+          </tr>
+        </thead>
+        <tbody id="recentBody">
+          <tr><td colspan="4" style="text-align:center;color:var(--text-3);padding:24px;">正在加载提交记录...</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer class="footer">
+    PulseOJ Distributed Online Judge ·
+    <a href="https://github.com/zhang-shiyang/PulseOJ" target="_blank">PulseOJ</a>
+    <a href="https://github.com/zhang-shiyang/PulseRPC" target="_blank">PulseRPC</a>
+    <a href="https://github.com/zhang-shiyang/PulseNet" target="_blank">PulseNet</a>
+  </footer>
+
+  <script>
+    function esc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        const dot = document.getElementById('healthDot');
+        const txt = document.getElementById('healthText');
+        if (data.maintenance) {
+          dot.className = 'dot maint';
+          txt.textContent = '维护模式 · 超时 ' + data.judge_timeout_ms + 'ms';
+        } else {
+          dot.className = 'dot';
+          txt.textContent = '判题集群在线 · 超时 ' + data.judge_timeout_ms + 'ms';
+        }
+      } catch (e) {
+        document.getElementById('healthDot').className = 'dot err';
+        document.getElementById('healthText').textContent = '状态检测失败';
+      }
+    }
+
+    async function loadRecent() {
+      const tbody = document.getElementById('recentBody');
+      try {
+        const res = await fetch('/submissions');
+        const data = await res.json();
+        const list = (data.submissions || []).slice(0, 8);
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-3);padding:24px;">暂无提交记录，点击上方「开始刷题」发起第一次分布式判题</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map(it => {
+          let cls = 'warn', label = it.state;
+          if (it.state === 'Finished') {
+            if (it.status === 0) { cls = 'ok'; label = 'AC · ' + it.reason; }
+            else { cls = 'err'; label = it.reason || ('状态码 ' + it.status); }
+          }
+          return `<tr>
+            <td style="font-family:var(--mono);color:var(--text);">${esc(it.submission_id.slice(0, 8))}</td>
+            <td><a href="/question/${esc(it.problem_id)}" style="color:var(--blue);">#${esc(it.problem_id)}</a></td>
+            <td><span class="pill ${cls}">${esc(label)}</span></td>
+            <td style="font-family:var(--mono);">${it.state === 'Finished' ? (it.elapsed_ms + ' ms') : '-'}</td>
+          </tr>`;
+        }).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-3);padding:24px;">加载失败</td></tr>';
+      }
+    }
+
+    loadHealth();
+    loadRecent();
+  </script>
+</body>
 </html>

@@ -1,146 +1,621 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>在线OJ-题目列表</title>
-    <style>
-        /* 全局样式重置 */
-        * {
-            margin: 0px;
-            padding: 0px;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>题库 — PulseOJ</title>
+  <style>
+    :root {
+      --bg: #0f1014;
+      --surface: #1a1b1f;
+      --surface-2: #22242a;
+      --surface-hover: #2a2d35;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #eff1f6;
+      --text-2: #9ca3af;
+      --text-3: #6b7280;
+      --brand: #ffa116;
+      --green: #2cbb5d;
+      --easy: #00b8a3;
+      --medium: #ffc01e;
+      --hard: #ff375f;
+      --blue: #38bdf8;
+      --mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
 
-        html,
-        body {
-            width: 100%;
-            height: 100%;
-        }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
 
-        /* 导航栏样式 */
-        .container .navbar {
-            width: 100%;
-            height: 50px;
-            background-color: black;
-            overflow: hidden;
-        }
+    /* Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: 54px;
+      background: rgba(26, 27, 31, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 24px;
+    }
+    .nav-inner {
+      width: 100%;
+      max-width: 1200px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-left { display: flex; align-items: center; gap: 28px; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+    .brand-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #ffa116, #ff6b00);
+      display: grid;
+      place-items: center;
+      color: #0f1014;
+      font-weight: 900;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 6px; }
+    .nav-link {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      color: var(--text-2);
+      transition: background .15s, color .15s;
+    }
+    .nav-link:hover, .nav-link.active {
+      color: var(--text);
+      background: var(--surface-hover);
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--text-2);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(44, 187, 93, 0.7);
+    }
+    .dot.maint { background: var(--brand); box-shadow: 0 0 8px rgba(255, 161, 22, 0.7); }
+    .dot.err { background: var(--hard); }
 
-        /* 导航栏链接样式 */
-        .container .navbar a {
-            display: inline-block;
-            width: 80px;
-            color: white;
-            font-size: large;
-            line-height: 50px;
-            text-decoration: none;
-            text-align: center;
-        }
+    /* Main 2-column LeetCode Problemset Layout */
+    .layout {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 24px;
+      align-items: start;
+    }
 
-        /* 导航栏链接悬浮效果 */
-        .container .navbar a:hover {
-            background-color: green;
-        }
+    /* Toolbar */
+    .page-header {
+      margin-bottom: 18px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .page-header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .page-header span { font-size: 13px; color: var(--text-3); }
 
-        /* 登录按钮右浮 */
-        .container .navbar .login {
-            float: right;
-        }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .search-wrap {
+      flex: 1;
+      min-width: 220px;
+      position: relative;
+    }
+    .search-input {
+      width: 100%;
+      height: 36px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 12px 0 34px;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color .15s;
+    }
+    .search-input:focus { border-color: var(--brand); }
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-3);
+      font-size: 13px;
+      pointer-events: none;
+    }
+    .filter-group { display: flex; gap: 6px; }
+    .filter-btn {
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .filter-btn:hover { background: var(--surface-hover); color: var(--text); }
+    .filter-btn.active {
+      background: var(--surface-hover);
+      color: var(--text);
+      border-color: var(--brand);
+    }
+    .rand-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(44, 187, 93, 0.35);
+      background: rgba(44, 187, 93, 0.12);
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .rand-btn:hover { background: rgba(44, 187, 93, 0.22); }
 
-        /* 题目列表区域样式 */
-        .container .question_list {
-            padding-top: 50px;
-            width: 800px;
-            height: 100%;
-            margin: 0px auto;
-            /* background-color: #ccc; */
-            text-align: center;
-        }
+    /* Problem Table */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    table.problems {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    table.problems thead th {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-3);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    table.problems tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background .12s;
+    }
+    table.problems tbody tr:nth-child(even) {
+      background: rgba(255, 255, 255, 0.015);
+    }
+    table.problems tbody tr:last-child { border-bottom: none; }
+    table.problems tbody tr:hover { background: var(--surface-hover); }
+    table.problems td {
+      padding: 14px 16px;
+      font-size: 14px;
+      vertical-align: middle;
+    }
+    .col-status { width: 52px; text-align: center; }
+    .solved-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 12px;
+      color: var(--text-3);
+    }
+    .solved-mark.done {
+      background: rgba(44, 187, 93, 0.16);
+      color: var(--green);
+      font-weight: 700;
+    }
+    .prob-link {
+      font-weight: 500;
+      color: var(--text);
+      transition: color .12s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .prob-link:hover { color: var(--brand); }
+    .prob-num {
+      color: var(--text-3);
+      font-family: var(--mono);
+      font-size: 13px;
+      min-width: 24px;
+    }
+    .diff-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .diff-pill.easy { background: rgba(0, 184, 163, 0.14); color: var(--easy); }
+    .diff-pill.medium { background: rgba(255, 192, 30, 0.14); color: var(--medium); }
+    .diff-pill.hard { background: rgba(255, 55, 95, 0.14); color: var(--hard); }
+    .limit-tag {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .go-btn {
+      font-size: 12px;
+      color: var(--text-2);
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      transition: all .15s;
+    }
+    .go-btn:hover {
+      color: #0f1014;
+      background: var(--brand);
+      border-color: var(--brand);
+      font-weight: 600;
+    }
 
-         /* 列表标题样式 */
-        .container .question_list table {
-            width: 100%;
-            font-size: large;
-            font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
-            margin-top: 50px;
-            background-color: rgb(243, 248, 246);
-        }
+    /* Sidebar Cards */
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+    .side-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .side-title {
+      font-size: 14px;
+      font-weight: 650;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .ring-box { position: relative; width: 84px; height: 84px; flex-shrink: 0; }
+    .ring-box svg { transform: rotate(-90deg); }
+    .ring-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .ring-label strong { font-size: 19px; font-family: var(--mono); }
+    .ring-label span { font-size: 11px; color: var(--text-3); }
+    .stat-rows { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .stat-row strong { font-family: var(--mono); color: var(--text); }
 
-        /* 题目表格样式 */
-        .container .question_list h1 {
-            color: green;
-        }
+    .kv-list { display: flex; flex-direction: column; gap: 10px; font-size: 12px; }
+    .kv-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-2);
+    }
+    .kv-val { font-family: var(--mono); color: var(--text); }
+    .recent-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .recent-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .mini-pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .mini-pill.ok { background: rgba(44, 187, 93, 0.14); color: var(--green); }
+    .mini-pill.err { background: rgba(255, 55, 95, 0.14); color: var(--hard); }
+    .mini-pill.warn { background: rgba(255, 161, 22, 0.14); color: var(--brand); }
 
-        /* 表格单元格样式 */
-        .container .question_list table .item {
-            width: 100px;
-            height: 40px;
-            font-size: large;
-            font-family:'Times New Roman', Times, serif;
-        }
-
-        /* 表格链接样式 */
-        .container .question_list table .item a {
-            text-decoration: none;
-            color: black;
-        }
-
-        /* 表格链接悬浮效果 */
-        .container .question_list table .item a:hover {
-            color: blue;
-            text-decoration:underline;
-        }
-
-        /* 页脚样式 */
-        .container .footer {
-            width: 100%;
-            height: 50px;
-            text-align: center;
-            line-height: 50px;
-            color: #ccc;
-            margin-top: 15px;
-        }
-    </style>
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
-
 <body>
-    <div class="container">
-        <!-- 导航栏 -->
-        <div class="navbar">
-            <a href="/">首页</a>
-            <a href="/all_questions">题库</a>
-            <a href="#">竞赛</a>
-            <a href="#">讨论</a>
-            <a href="#">求职</a>
-            <a class="login" href="#">登录</a>
-        </div>
-
-        <!-- 题目列表 -->
-        <div class="question_list">
-            <h1>PulseOJ 题目列表</h1>
-            <table>
-                <tr>
-                    <th class="item">编号</th>
-                    <th class="item">标题</th>
-                    <th class="item">难度</th>
-                </tr>
-                {{#questions_list}}
-                <tr>
-                    <td class="item">{{number}}</td>
-                    <td class="item"><a href="/question/{{number}}">{{title}}</a></td>
-                    <td class="item">{{star}}</td>
-                </tr>
-                {{/questions_list}}
-            </table>
-        </div>
-
-        <!-- 页脚 -->
-        <div class="footer">
-            <!-- <hr> -->
-            <h4>怀旧</h4>
-        </div>
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="/" class="brand">
+          <span class="brand-icon">&lt;/&gt;</span>
+          <span>PulseOJ</span>
+        </a>
+        <nav class="nav-links">
+          <a href="/" class="nav-link">首页</a>
+          <a href="/all_questions" class="nav-link active">题库</a>
+          <a href="http://localhost:8085" target="_blank" class="nav-link">PulseConfig 运维台</a>
+        </nav>
+      </div>
+      <div class="status-pill">
+        <span class="dot" id="healthDot"></span>
+        <span id="healthText">集群检测中...</span>
+      </div>
     </div>
-</body>
+  </header>
 
+  <main class="layout">
+    <section>
+      <div class="page-header">
+        <h1>PulseOJ 题目列表</h1>
+        <span id="countText">共 0 题</span>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input id="searchInput" class="search-input" type="text" placeholder="搜索题号或题目名称...">
+        </div>
+        <div class="filter-group">
+          <button class="filter-btn active" data-diff="all">全部</button>
+          <button class="filter-btn" data-diff="easy">简单</button>
+          <button class="filter-btn" data-diff="medium">中等</button>
+          <button class="filter-btn" data-diff="hard">困难</button>
+        </div>
+        <button class="rand-btn" id="randomBtn">随机一题</button>
+      </div>
+
+      <div class="table-card">
+        <table class="problems">
+          <thead>
+            <tr>
+              <th class="col-status">状态</th>
+              <th>题目</th>
+              <th style="width:100px;">难度</th>
+              <th style="width:130px;">资源限制</th>
+              <th style="width:90px;text-align:right;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="problemBody">
+            {{#questions_list}}
+            <tr class="prob-row" data-num="{{number}}" data-title="{{title}}" data-diff="{{star_class}}">
+              <td class="col-status"><span class="solved-mark" id="solved-{{number}}" title="未通过">○</span></td>
+              <td>
+                <a class="prob-link" href="/question/{{number}}">
+                  <span class="prob-num">{{number}}.</span>
+                  <span>{{title}}</span>
+                </a>
+              </td>
+              <td><span class="diff-pill {{star_class}}">{{star}}</span></td>
+              <td><span class="limit-tag">{{cpu_limit}}s / {{mem_limit_mb}}MB</span></td>
+              <td style="text-align:right;"><a class="go-btn" href="/question/{{number}}">做题</a></td>
+            </tr>
+            {{/questions_list}}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="side-card">
+        <div class="side-title">
+          <span>刷题进度</span>
+          <span style="font-size:12px;color:var(--text-3);" id="progressPct">0%</span>
+        </div>
+        <div class="progress-wrap">
+          <div class="ring-box">
+            <svg width="84" height="84" viewBox="0 0 84 84">
+              <circle cx="42" cy="42" r="35" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7"></circle>
+              <circle id="ringArc" cx="42" cy="42" r="35" fill="none" stroke="#2cbb5d" stroke-width="7"
+                      stroke-linecap="round" stroke-dasharray="219.91" stroke-dashoffset="219.91"></circle>
+            </svg>
+            <div class="ring-label">
+              <strong id="solvedCount">0</strong>
+              <span id="totalCount">/ 0</span>
+            </div>
+          </div>
+          <div class="stat-rows">
+            <div class="stat-row"><span style="color:var(--easy)">简单</span><strong id="easyStat">0 / 0</strong></div>
+            <div class="stat-row"><span style="color:var(--medium)">中等</span><strong id="medStat">0 / 0</strong></div>
+            <div class="stat-row"><span style="color:var(--hard)">困难</span><strong id="hardStat">0 / 0</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="side-card">
+        <div class="side-title">
+          <span>分布式判题集群</span>
+          <a href="http://localhost:8085" target="_blank" style="font-size:12px;color:var(--brand);font-weight:500;">热管控 →</a>
+        </div>
+        <div class="kv-list">
+          <div class="kv-item"><span>运行模式</span><span class="kv-val" id="kvMode">检测中...</span></div>
+          <div class="kv-item"><span>判题超时</span><span class="kv-val" id="kvTimeout">-</span></div>
+          <div class="kv-item"><span>沙箱隔离</span><span class="kv-val" style="color:var(--easy)">seccomp-BPF</span></div>
+          <div class="kv-item"><span>调度引擎</span><span class="kv-val">PulseRPC · Async</span></div>
+        </div>
+      </div>
+
+      <div class="side-card">
+        <div class="side-title"><span>最近提交</span></div>
+        <div id="sideRecent" style="font-size:12px;color:var(--text-3);">加载中...</div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const rows = Array.from(document.querySelectorAll('.prob-row'));
+    const solvedSet = new Set(JSON.parse(localStorage.getItem('pulseoj_solved') || '[]'));
+    let activeDiff = 'all';
+
+    function updateProgress() {
+      const total = rows.length;
+      let solved = 0;
+      const counts = { easy: [0, 0], medium: [0, 0], hard: [0, 0] };
+
+      rows.forEach(r => {
+        const num = r.dataset.num;
+        const diff = r.dataset.diff || 'easy';
+        if (counts[diff]) counts[diff][1]++;
+        const mark = document.getElementById('solved-' + num);
+        if (solvedSet.has(num)) {
+          solved++;
+          if (counts[diff]) counts[diff][0]++;
+          if (mark) {
+            mark.textContent = '✓';
+            mark.classList.add('done');
+            mark.title = '已通过';
+          }
+        }
+      });
+
+      document.getElementById('countText').textContent = '共 ' + total + ' 题';
+      document.getElementById('solvedCount').textContent = solved;
+      document.getElementById('totalCount').textContent = '/ ' + total;
+      const pct = total ? Math.round((solved / total) * 100) : 0;
+      document.getElementById('progressPct').textContent = pct + '%';
+      const circum = 219.91;
+      document.getElementById('ringArc').style.strokeDashoffset = (circum * (1 - (total ? solved / total : 0))).toFixed(2);
+      document.getElementById('easyStat').textContent = counts.easy[0] + ' / ' + counts.easy[1];
+      document.getElementById('medStat').textContent = counts.medium[0] + ' / ' + counts.medium[1];
+      document.getElementById('hardStat').textContent = counts.hard[0] + ' / ' + counts.hard[1];
+    }
+
+    function applyFilter() {
+      const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+      rows.forEach(r => {
+        const matchDiff = (activeDiff === 'all') || (r.dataset.diff === activeDiff);
+        const matchKw = !kw || r.dataset.num.includes(kw) || r.dataset.title.toLowerCase().includes(kw);
+        r.style.display = (matchDiff && matchKw) ? '' : 'none';
+      });
+    }
+
+    document.getElementById('searchInput').addEventListener('input', applyFilter);
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeDiff = btn.dataset.diff;
+        applyFilter();
+      });
+    });
+
+    document.getElementById('randomBtn').addEventListener('click', () => {
+      const visible = rows.filter(r => r.style.display !== 'none');
+      const pool = visible.length ? visible : rows;
+      if (pool.length) {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        window.location.href = '/question/' + pick.dataset.num;
+      }
+    });
+
+    async function loadHealth() {
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        const dot = document.getElementById('healthDot');
+        const txt = document.getElementById('healthText');
+        const mode = document.getElementById('kvMode');
+        document.getElementById('kvTimeout').textContent = data.judge_timeout_ms + ' ms';
+        if (data.maintenance) {
+          dot.className = 'dot maint';
+          txt.textContent = '维护模式';
+          mode.textContent = '维护拦截中';
+          mode.style.color = 'var(--brand)';
+        } else {
+          dot.className = 'dot';
+          txt.textContent = '判题集群在线';
+          mode.textContent = '正常接单';
+          mode.style.color = 'var(--green)';
+        }
+      } catch (e) {
+        document.getElementById('healthDot').className = 'dot err';
+        document.getElementById('healthText').textContent = '状态异常';
+      }
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    async function loadSideRecent() {
+      const box = document.getElementById('sideRecent');
+      try {
+        const res = await fetch('/submissions');
+        const data = await res.json();
+        const list = (data.submissions || []).slice(0, 5);
+        if (!list.length) {
+          box.textContent = '暂无提交记录';
+          return;
+        }
+        box.innerHTML = list.map(it => {
+          let cls = 'warn', tag = it.state;
+          if (it.state === 'Finished') {
+            if (it.status === 0) { cls = 'ok'; tag = 'AC'; }
+            else if (it.status === -3) { cls = 'err'; tag = 'CE'; }
+            else if (it.status === 31 || it.status === -7) { cls = 'err'; tag = '沙箱拦截'; }
+            else if (it.status === 24) { cls = 'warn'; tag = 'TLE'; }
+            else { cls = 'err'; tag = 'ERR'; }
+          }
+          return `<div class="recent-item">
+            <a href="/question/${esc(it.problem_id)}" style="color:var(--text);">题目 #${esc(it.problem_id)}</a>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="mini-pill ${cls}">${esc(tag)}</span>
+              <span style="font-family:var(--mono);color:var(--text-3);">${it.state === 'Finished' ? it.elapsed_ms + 'ms' : '...'}</span>
+            </div>
+          </div>`;
+        }).join('');
+      } catch (e) {
+        box.textContent = '加载失败';
+      }
+    }
+
+    updateProgress();
+    loadHealth();
+    loadSideRecent();
+  </script>
+</body>
 </html>

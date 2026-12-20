@@ -1,261 +1,931 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{number}}.{{title}}</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{number}}. {{title}} — PulseOJ</title>
+  <!-- Ace Editor (HTTPS CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/ace.min.js" charset="utf-8"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.7/ext-language_tools.min.js" charset="utf-8"></script>
+  <style>
+    :root {
+      --bg: #0f1014;
+      --surface: #1a1b1f;
+      --surface-2: #22242a;
+      --surface-hover: #2a2d35;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #eff1f6;
+      --text-2: #9ca3af;
+      --text-3: #6b7280;
+      --brand: #ffa116;
+      --green: #2cbb5d;
+      --green-hover: #35d16a;
+      --easy: #00b8a3;
+      --medium: #ffc01e;
+      --hard: #ff375f;
+      --blue: #38bdf8;
+      --mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
 
-    <!-- 引入 ACE 编辑器 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.2.6/ace.js" type="text/javascript"
-        charset="utf-8"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.2.6/ext-language_tools.js" type="text/javascript"
-        charset="utf-8"></script>
-    <!-- 引入 jQuery (HTTPS) -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
 
-    <style>
-        /* 全局样式重置 */
-        * {
-            margin: 0;
-            padding: 0;
-        }
+    /* Full-Viewport IDE Shell */
+    .ide-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
 
-        html,
-        body {
-            width: 100%;
-            height: 100%;
-        }
+    /* Slim 48px LeetCode Top Bar */
+    .topbar {
+      height: 48px;
+      flex-shrink: 0;
+      background: var(--bg);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .tb-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #ffa116, #ff6b00);
+      display: grid;
+      place-items: center;
+      color: #0f1014;
+      font-weight: 900;
+      font-family: var(--mono);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .tb-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+      white-space: nowrap;
+    }
+    .tb-btn:hover { background: var(--surface-2); color: var(--text); }
+    .tb-sep { width: 1px; height: 16px; background: var(--border-strong); }
 
-        /* 导航栏样式 */
-        .container .navbar {
-            width: 100%;
-            height: 50px;
-            background-color: black;
-            overflow: hidden;
-        }
+    /* Center Submit Action Bar */
+    .tb-center { display: flex; align-items: center; gap: 6px; }
+    .action-group {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .btn-sandbox {
+      height: 30px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12px;
+      cursor: pointer;
+      position: relative;
+    }
+    .btn-sandbox:hover { background: var(--surface-hover); color: var(--brand); }
+    .btn-submit {
+      height: 30px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 6px;
+      background: rgba(44, 187, 93, 0.16);
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .btn-submit:hover { background: var(--green); color: #0f1014; }
+    .btn-submit:disabled { opacity: 0.55; cursor: not-allowed; }
 
-        /* 导航栏链接 */
-        .container .navbar a {
-            display: inline-block;
-            width: 80px;
-            color: white;
-            font-size: large;
-            line-height: 50px;
-            text-decoration: none;
-            text-align: center;
-        }
+    /* Sandbox Dropdown */
+    .dropdown { position: relative; }
+    .dropdown-menu {
+      display: none;
+      position: absolute;
+      top: 38px;
+      left: 0;
+      width: 245px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 6px;
+      z-index: 100;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+    }
+    .dropdown-menu.open { display: block; }
+    .dd-item {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .dd-item:hover { background: var(--surface-hover); }
+    .dd-item small { color: var(--text-3); font-size: 11px; }
 
-        /* 导航栏悬浮效果 */
-        .container .navbar a:hover {
-            background-color: green;
-        }
+    .tb-right { display: flex; align-items: center; gap: 8px; }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(44, 187, 93, 0.7);
+    }
+    .status-dot.maint { background: var(--brand); }
 
-        /* 登录按钮右浮动 */
-        .container .navbar .login {
-            float: right;
-        }
-        
-        /* 主体内容区域 */
-        .container .part1 {
-            width: 100%;
-            height: 600px;
-            overflow: hidden;
-        }
+    /* Main Split Workspace */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      padding: 0 8px 8px 8px;
+      gap: 0;
+    }
+    .pane {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .left-pane { width: 44%; }
+    .right-col {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
 
-        /* 左侧题目描述 */
-        .container .part1 .left_desc {
-            width: 50%;
-            height: 600px;
-            float: left;
-            overflow: scroll;
-        }
+    /* Resizable Gutters */
+    .gutter-h {
+      width: 8px;
+      cursor: col-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .gutter-h::after {
+      content: "";
+      width: 2px;
+      height: 28px;
+      border-radius: 2px;
+      background: var(--border-strong);
+      transition: background .15s, height .15s;
+    }
+    .gutter-h:hover::after { background: var(--brand); height: 48px; }
 
-        .container .part1 .left_desc h3 {
-            padding-top: 10px;
-            padding-left: 10px;
-        }
+    .gutter-v {
+      height: 8px;
+      cursor: row-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .gutter-v::after {
+      content: "";
+      height: 2px;
+      width: 28px;
+      border-radius: 2px;
+      background: var(--border-strong);
+      transition: background .15s, width .15s;
+    }
+    .gutter-v:hover::after { background: var(--brand); width: 48px; }
 
-        .container .part1 .left_desc pre {
-        padding-top: 10px;
-        padding-left: 10px;
-        font-size: 16px;
-        font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
-        line-height: 1.7;
-        color: #333;
-        }
+    /* Pane Tab Headers */
+    .pane-header {
+      height: 38px;
+      flex-shrink: 0;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tabs { display: flex; align-items: center; gap: 4px; height: 100%; }
+    .tab-btn {
+      height: 28px;
+      padding: 0 11px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .12s, color .12s;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .tab-btn.active { color: var(--text); background: var(--surface-hover); }
 
-        /* 右侧代码编辑器 */
-        .container .part1 .right_code {
-            width: 50%;
-            float: right;
-        }
+    /* Left Description Content */
+    .pane-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px 28px;
+    }
+    .pane-body::-webkit-scrollbar { width: 6px; }
+    .pane-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 3px; }
 
-        .container .part1 .right_code .ace_editor {
-            height: 600px;
-        }
+    .prob-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .diff-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .diff-pill.easy { background: rgba(0, 184, 163, 0.14); color: var(--easy); }
+    .diff-pill.medium { background: rgba(255, 192, 30, 0.14); color: var(--medium); }
+    .diff-pill.hard { background: rgba(255, 55, 95, 0.14); color: var(--hard); }
+    .meta-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-family: var(--mono);
+      background: var(--surface-2);
+      color: var(--text-2);
+      border: 1px solid var(--border);
+    }
 
-        /* 底部提交区域 */
-        .container .part2 {
-            width: 100%;
-            overflow: hidden;
-        }
+    .desc-prose {
+      font-size: 14px;
+      line-height: 1.8;
+      color: #d6dae3;
+    }
+    .desc-prose p { margin-bottom: 12px; }
+    .example-card {
+      background: var(--surface-2);
+      border-left: 3px solid var(--brand);
+      border-radius: 0 8px 8px 0;
+      padding: 12px 14px;
+      margin: 12px 0;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+    .example-title {
+      font-family: var(--sans);
+      font-weight: 650;
+      color: var(--text);
+      margin-bottom: 4px;
+      display: block;
+    }
 
-        .container .part2 .result {
-            width: 300px;
-            float: left;
-        }
+    /* Submissions History Tab */
+    .hist-item {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .hist-verdict { font-weight: 600; }
+    .hist-verdict.ok { color: var(--green); }
+    .hist-verdict.err { color: var(--hard); }
+    .hist-verdict.warn { color: var(--brand); }
 
-        /* 提交按钮 */
-        .container .part2 .btn-submit {
-            width: 120px;
-            height: 50px;
-            font-size: large;
-            float: right;
-            background-color: #26bb9c;
-            color: #FFF;
-            border: 0px;
-            margin-top: 10px;
-            margin-right: 10px;
-        }
+    /* Editor Pane */
+    .editor-pane { flex: 1; min-height: 160px; }
+    .lang-pill {
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--surface-hover);
+      color: var(--text);
+      font-size: 12px;
+      font-family: var(--mono);
+      font-weight: 600;
+    }
+    .editor-tools { display: flex; align-items: center; gap: 4px; }
+    .icon-btn {
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .icon-btn:hover { background: var(--surface-hover); color: var(--text); }
+    #code {
+      flex: 1;
+      width: 100%;
+      font-family: var(--mono);
+    }
+    /* Seamless Ace Dark Integration */
+    .ace_editor { background-color: #1a1b1f !important; }
+    .ace_gutter { background: #16171b !important; color: #5c6370 !important; border-right: 1px solid rgba(255,255,255,0.05); }
+    .ace_gutter-active-line { background-color: #24262d !important; color: #eff1f6 !important; }
+    .ace_active-line { background: rgba(255,255,255,0.03) !important; }
 
-        /* 按钮悬浮效果 */
-        .container .part2 button:hover {
-            color:green;
-        }
+    /* Console / Result Pane */
+    .console-pane { height: 245px; flex-shrink: 0; }
+    .console-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      font-size: 13px;
+    }
+    .console-body::-webkit-scrollbar { width: 6px; }
+    .console-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 3px; }
 
-        /* 结果显示区域 */
-        .container .part2 .result {
-            margin-top: 15px;
-            margin-left: 15px;
-        }
+    .empty-hint {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-3);
+      gap: 6px;
+      text-align: center;
+    }
+    .verdict-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      border: 1px solid transparent;
+    }
+    .verdict-banner.ok { background: rgba(44, 187, 93, 0.12); border-color: rgba(44, 187, 93, 0.3); color: var(--green); }
+    .verdict-banner.err { background: rgba(255, 55, 95, 0.12); border-color: rgba(255, 55, 95, 0.3); color: var(--hard); }
+    .verdict-banner.warn { background: rgba(255, 161, 22, 0.12); border-color: rgba(255, 161, 22, 0.3); color: var(--brand); }
+    .verdict-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .verdict-time { font-family: var(--mono); font-size: 12px; color: var(--text-2); }
 
-        .container .part2 .result pre {
-            font-size: large;
-        }
-    </style>
+    .out-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-3);
+      margin: 8px 0 5px;
+    }
+    .out-pre {
+      background: #121317;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .stdin-area {
+      width: 100%;
+      height: 100%;
+      min-height: 120px;
+      background: #121317;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      resize: none;
+      outline: none;
+    }
+    .stdin-area:focus { border-color: var(--brand); }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 161, 22, 0.25);
+      border-top-color: var(--brand);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      display: none;
+      z-index: 200;
+    }
+
+    @media (max-width: 860px) {
+      .workspace { flex-direction: column; overflow-y: auto; }
+      .left-pane { width: 100%; height: 42vh; }
+      .gutter-h { display: none; }
+    }
+  </style>
 </head>
-
 <body>
-    <div class="container">
-        <!-- 导航栏 -->
-        <div class="navbar">
-            <a href="/">首页</a>
-            <a href="/all_questions">题库</a>
-            <a href="#">竞赛</a>
-            <a href="#">讨论</a>
-            <a href="#">求职</a>
-            <a class="login" href="#">登录</a>
+  <div class="ide-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="tb-left">
+        <a href="/" class="brand-icon" title="PulseOJ 首页">&lt;/&gt;</a>
+        <div class="tb-sep"></div>
+        <a href="/all_questions" class="tb-btn">☰ 题库列表</a>
+      </div>
+
+      <div class="tb-center">
+        <div class="action-group">
+          <div class="dropdown">
+            <button class="btn-sandbox" id="sandboxMenuBtn" title="一键填充测试代码验证沙箱防御">🛡 沙箱安全演示 ▾</button>
+            <div class="dropdown-menu" id="sandboxMenu">
+              <button class="dd-item" onclick="fillDemo('fork')">
+                <span>测试 Fork 炸弹拦截</span>
+                <small>触发 seccomp-BPF 强杀 (SIGSYS)</small>
+              </button>
+              <button class="dd-item" onclick="fillDemo('socket')">
+                <span>测试内网 Socket 拦截</span>
+                <small>禁止用户代码发起网络连接 (SIGSYS)</small>
+              </button>
+              <button class="dd-item" onclick="fillDemo('include')">
+                <span>测试 #include "/etc/passwd"</span>
+                <small>前置拦截绝对路径文件信息泄露</small>
+              </button>
+              <button class="dd-item" onclick="fillDemo('sleep')">
+                <span>测试 sleep(20) 墙钟超时</span>
+                <small>0% CPU 休眠触发墙钟强杀 (TLE)</small>
+              </button>
+            </div>
+          </div>
+          <button class="btn-submit" id="submitBtn" onclick="submitCode()">
+            <span>▶</span>
+            <span>提交运行</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="tb-right">
+        <a href="http://localhost:8085" target="_blank" class="tb-btn" title="在 PulseConfig 控制台动态切换维护模式">
+          <span class="status-dot" id="healthDot"></span>
+          <span id="healthLabel">PulseConfig</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace -->
+    <div class="workspace" id="workspace">
+      <!-- Left Pane: Description & Submissions -->
+      <section class="pane left-pane" id="leftPane">
+        <div class="pane-header">
+          <div class="tabs">
+            <button class="tab-btn active" id="tabDescBtn" onclick="switchLeftTab('desc')">题目描述</button>
+            <button class="tab-btn" id="tabHistBtn" onclick="switchLeftTab('hist')">提交记录</button>
+          </div>
         </div>
 
-        <!-- 题目描述 + 代码编辑区 -->
-        <div class="part1">
-            <div class="left_desc">
-                <h3><span id="number">{{number}}</span>.{{title}}_{{star}}</h3>
-                <pre>{{desc}}</pre>
-            </div>
-            <div class="right_code">
-                <textarea id="pre_code_raw" style="display:none;">{{pre_code}}</textarea>
-                <pre id="code" class="ace_editor"></pre>
-            </div>
+        <div class="pane-body" id="tabDesc">
+          <h1 class="prob-title"><span id="number">{{number}}</span>. {{title}}</h1>
+          <div class="meta-row">
+            <span class="diff-pill {{star_class}}">{{star}}</span>
+            <span class="meta-badge">时间限制 {{cpu_limit}}s</span>
+            <span class="meta-badge">内存限制 {{mem_limit_mb}}MB</span>
+            <span class="meta-badge" style="color:var(--easy);">seccomp-BPF 沙箱</span>
+          </div>
+          <div class="desc-prose" id="descFormatted"></div>
+          <textarea id="desc_raw" style="display:none;">{{desc}}</textarea>
         </div>
 
-         <!-- 提交按钮 + 结果区 -->
-        <div class="part2">
-            <div class="result"></div>
-            <button class="btn-submit" onclick="submit()">提交代码</button>
+        <div class="pane-body" id="tabHist" style="display:none;">
+          <div id="histList" style="color:var(--text-3);font-size:13px;">正在加载本题提交记录...</div>
         </div>
+      </section>
+
+      <div class="gutter-h" id="gutterH"></div>
+
+      <!-- Right Column: Code Editor + Bottom Result Console -->
+      <div class="right-col" id="rightCol">
+        <section class="pane editor-pane">
+          <div class="pane-header">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="lang-pill">C++ 11 (g++)</span>
+              <span style="font-size:11px;color:var(--text-3);">Ctrl + Enter 提交</span>
+            </div>
+            <div class="editor-tools">
+              <button class="icon-btn" onclick="changeFont(-1)" title="缩小字号">A-</button>
+              <button class="icon-btn" onclick="changeFont(1)" title="放大字号">A+</button>
+              <button class="icon-btn" onclick="resetCode()" title="重置为初始模板">↺ 重置</button>
+            </div>
+          </div>
+          <textarea id="pre_code_raw" style="display:none;">{{pre_code}}</textarea>
+          <div id="code"></div>
+        </section>
+
+        <div class="gutter-v" id="gutterV"></div>
+
+        <section class="pane console-pane" id="consolePane">
+          <div class="pane-header">
+            <div class="tabs">
+              <button class="tab-btn active" id="tabResBtn" onclick="switchConsoleTab('res')">判题结果</button>
+              <button class="tab-btn" id="tabInBtn" onclick="switchConsoleTab('in')">自定义输入 (stdin)</button>
+            </div>
+            <span style="font-size:11px;color:var(--text-3);font-family:var(--mono);" id="consoleMeta">PulseRPC Async Queue</span>
+          </div>
+
+          <div class="console-body" id="consoleRes">
+            <div class="empty-hint">
+              <div>编写完代码后，点击上方 <strong>提交运行</strong> 或按 <code>Ctrl + Enter</code></div>
+              <div style="font-size:12px;">请求将经异步队列与 PulseRPC 负载均衡派发至编译沙箱节点</div>
+            </div>
+          </div>
+
+          <div class="console-body" id="consoleIn" style="display:none;">
+            <textarea id="stdinInput" class="stdin-area" placeholder="可选：输入要传递给程序标准输入 (stdin) 的测试数据..."></textarea>
+          </div>
+        </section>
+      </div>
     </div>
-    
-    <script>
-        // 初始化代码编辑器
-        editor = ace.edit("code");
-        editor.setTheme("ace/theme/monokai");
-        editor.session.setMode("ace/mode/c_cpp");
-        editor.setFontSize(16);
-        editor.getSession().setTabSize(4);
-        editor.setReadOnly(false);
+  </div>
 
-        // 开启代码提示
-        ace.require("ace/ext/language_tools");
-        editor.setOptions({
-            enableBasicAutocompletion: true,
-            enableSnippets: true,
-            enableLiveAutocompletion: true
-        });
-        editor.setValue(document.getElementById("pre_code_raw").value, 1);
+  <div class="toast" id="toast"></div>
 
-        // 异步提交代码并轮询判题状态
-        function submit(){
-            var code = editor.getSession().getValue();
-            var number = $(".container .part1 .left_desc h3 #number").text();
-            var submit_url = "/judge_async/" + number;
-            var result_div = $(".container .part2 .result");
-            result_div.empty();
-            $("<p>", { text: "正在提交到分布式判题队列..." }).appendTo(result_div);
+  <script>
+    const problemNum = document.getElementById('number').textContent.trim();
+    const initialCode = document.getElementById('pre_code_raw').value;
+    let currentFontSize = 15;
 
-            $.ajax({
-                method: 'POST',
-                url: submit_url,
-                dataType: 'json',
-                contentType: 'application/json;charset=utf-8',
-                data: JSON.stringify({
-                    'code': code,
-                    'input': ''
-                }),
-                success: function(data){
-                    if (data.state === "Finished") {
-                        show_result(data);
-                        return;
-                    }
-                    var sid = data.submission_id;
-                    result_div.empty();
-                    $("<p>", { text: "已进入队列（ID: " + sid.slice(0, 8) + "），等待判题..." }).appendTo(result_div);
-                    poll_result(sid);
-                }
-            });
+    // 1. Initialize Ace Editor
+    const editor = ace.edit('code');
+    editor.setTheme('ace/theme/tomorrow_night');
+    editor.session.setMode('ace/mode/c_cpp');
+    editor.setFontSize(currentFontSize);
+    editor.getSession().setTabSize(4);
+    editor.setShowPrintMargin(false);
+    ace.require('ace/ext/language_tools');
+    editor.setOptions({
+      enableBasicAutocompletion: true,
+      enableSnippets: true,
+      enableLiveAutocompletion: true,
+      fontFamily: '"JetBrains Mono", "Fira Code", Consolas, monospace'
+    });
+    editor.setValue(initialCode, 1);
 
-            function poll_result(sid) {
-                $.ajax({
-                    method: 'GET',
-                    url: "/submission/" + sid,
-                    dataType: 'json',
-                    success: function(data) {
-                        if (!data.found) {
-                            return;
-                        }
-                        if (data.state !== "Finished") {
-                            result_div.empty();
-                            $("<p>", { text: "状态: " + data.state + "（ID: " + sid.slice(0, 8) + "）..." }).appendTo(result_div);
-                            setTimeout(function() { poll_result(sid); }, 150);
-                            return;
-                        }
-                        show_result(data);
-                    }
-                });
-            }
+    editor.commands.addCommand({
+      name: 'submitCode',
+      bindKey: { win: 'Ctrl-Enter', mac: 'Command-Enter' },
+      exec: function() { submitCode(); }
+    });
 
-            // 显示运行结果
-            function show_result(data)
-            {
-                result_div.empty();
-
-                var _status = data.status;
-                var _reason = data.reason;
-                var elapsed = (data.elapsed_ms !== undefined) ? (" (" + data.elapsed_ms + " ms)") : "";
-
-                $("<p>", {
-                    text: _reason + elapsed
-                }).appendTo(result_div);
-
-                if(_status == 0){
-                    $("<pre>", { text: data.stdout || "" }).appendTo(result_div);
-                    $("<pre>", { text: data.stderr || "" }).appendTo(result_div);
-                }
-            }
+    // 2. Smartly format problem description into LeetCode-style paragraphs + example cards
+    function renderDescription() {
+      const raw = document.getElementById('desc_raw').value.trim();
+      const blocks = raw.split(/\n\s*\n/);
+      const container = document.getElementById('descFormatted');
+      container.innerHTML = '';
+      blocks.forEach(block => {
+        const text = block.trim();
+        if (!text) return;
+        if (/^(示例|Example|输入|输出)/i.test(text)) {
+          const lines = text.split('\n');
+          const card = document.createElement('div');
+          card.className = 'example-card';
+          if (/^(示例|Example)/i.test(lines[0]) && lines.length > 1) {
+            const title = document.createElement('span');
+            title.className = 'example-title';
+            title.textContent = lines[0];
+            card.appendChild(title);
+            card.appendChild(document.createTextNode(lines.slice(1).join('\n')));
+          } else {
+            card.textContent = text;
+          }
+          container.appendChild(card);
+        } else {
+          const p = document.createElement('p');
+          p.textContent = text;
+          container.appendChild(p);
         }
-    </script>
-</body>
+      });
+    }
+    renderDescription();
 
+    // 3. UI Controls & Split-Pane Resizing
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => { el.style.display = 'none'; }, 2400);
+    }
+
+    function changeFont(delta) {
+      currentFontSize = Math.max(12, Math.min(24, currentFontSize + delta));
+      editor.setFontSize(currentFontSize);
+    }
+
+    function resetCode() {
+      editor.setValue(initialCode, 1);
+      showToast('已重置为初始代码模板');
+    }
+
+    function switchLeftTab(tab) {
+      document.getElementById('tabDesc').style.display = tab === 'desc' ? '' : 'none';
+      document.getElementById('tabHist').style.display = tab === 'hist' ? '' : 'none';
+      document.getElementById('tabDescBtn').classList.toggle('active', tab === 'desc');
+      document.getElementById('tabHistBtn').classList.toggle('active', tab === 'hist');
+      if (tab === 'hist') loadProblemHistory();
+    }
+
+    function switchConsoleTab(tab) {
+      document.getElementById('consoleRes').style.display = tab === 'res' ? '' : 'none';
+      document.getElementById('consoleIn').style.display = tab === 'in' ? '' : 'none';
+      document.getElementById('tabResBtn').classList.toggle('active', tab === 'res');
+      document.getElementById('tabInBtn').classList.toggle('active', tab === 'in');
+    }
+
+    // Sandbox Demo Menu
+    const sandboxBtn = document.getElementById('sandboxMenuBtn');
+    const sandboxMenu = document.getElementById('sandboxMenu');
+    sandboxBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sandboxMenu.classList.toggle('open');
+    });
+    document.addEventListener('click', () => sandboxMenu.classList.remove('open'));
+
+    function fillDemo(type) {
+      sandboxMenu.classList.remove('open');
+      const snippets = {
+        fork: '#include <iostream>\n#include <unistd.h>\nusing namespace std;\n\n// 测试 seccomp-BPF 沙箱拦截 fork() 炸弹\n' +
+              initialCode.replace(/\{[\s\S]*\}/, '{\n        fork(); // 将被内核 seccomp-BPF 当场以 SIGSYS 强杀\n        return {};\n    }\n};'),
+        socket: '#include <iostream>\n#include <sys/socket.h>\nusing namespace std;\n\n// 测试 seccomp-BPF 沙箱拦截网络访问\n' +
+              initialCode.replace(/\{[\s\S]*\}/, '{\n        socket(AF_INET, SOCK_STREAM, 0); // 将被 SIGSYS 强杀\n        return {};\n    }\n};'),
+        include: '#include "/etc/passwd"\n' + initialCode,
+        sleep: '#include <iostream>\n#include <unistd.h>\nusing namespace std;\n\n// 测试 sleep(20) 零 CPU 休眠触发墙钟超时强杀\n' +
+              initialCode.replace(/\{[\s\S]*\}/, '{\n        sleep(20); // 触发墙钟真实时间超时 (TLE)\n        return {};\n    }\n};')
+      };
+      if (snippets[type]) {
+        editor.setValue(snippets[type], 1);
+        showToast('已填入安全演示代码，点击「提交运行」查看拦截效果');
+      }
+    }
+
+    // Horizontal & Vertical Split Dragging
+    (function initResizers() {
+      const gutterH = document.getElementById('gutterH');
+      const leftPane = document.getElementById('leftPane');
+      const workspace = document.getElementById('workspace');
+      let draggingH = false;
+      gutterH.addEventListener('mousedown', () => { draggingH = true; document.body.style.userSelect = 'none'; });
+
+      const gutterV = document.getElementById('gutterV');
+      const consolePane = document.getElementById('consolePane');
+      const rightCol = document.getElementById('rightCol');
+      let draggingV = false;
+      gutterV.addEventListener('mousedown', () => { draggingV = true; document.body.style.userSelect = 'none'; });
+
+      document.addEventListener('mousemove', (e) => {
+        if (draggingH) {
+          const rect = workspace.getBoundingClientRect();
+          const pct = Math.max(24, Math.min(68, ((e.clientX - rect.left) / rect.width) * 100));
+          leftPane.style.width = pct + '%';
+          editor.resize();
+        }
+        if (draggingV) {
+          const rect = rightCol.getBoundingClientRect();
+          const h = Math.max(110, Math.min(rect.height - 160, rect.bottom - e.clientY));
+          consolePane.style.height = h + 'px';
+          editor.resize();
+        }
+      });
+      document.addEventListener('mouseup', () => {
+        draggingH = false;
+        draggingV = false;
+        document.body.style.userSelect = '';
+      });
+    })();
+
+    // 4. Async Judge Submission & Real-Time Polling
+    function esc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    async function submitCode() {
+      const btn = document.getElementById('submitBtn');
+      const box = document.getElementById('consoleRes');
+      switchConsoleTab('res');
+      btn.disabled = true;
+
+      box.innerHTML = `<div class="verdict-banner warn">
+        <span class="verdict-title"><span class="spinner"></span> 正在提交到异步判题队列...</span>
+        <span class="verdict-time">PulseRPC</span>
+      </div>`;
+
+      try {
+        const res = await fetch('/judge_async/' + problemNum, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json;charset=utf-8' },
+          body: JSON.stringify({
+            code: editor.getValue(),
+            input: document.getElementById('stdinInput').value
+          })
+        });
+        const data = await res.json();
+        if (data.state === 'Finished') {
+          renderResult(data);
+          btn.disabled = false;
+          return;
+        }
+        pollSubmission(data.submission_id, btn);
+      } catch (e) {
+        box.innerHTML = `<div class="verdict-banner err"><span class="verdict-title">✕ 网络请求失败</span></div>`;
+        btn.disabled = false;
+      }
+    }
+
+    async function pollSubmission(sid, btn) {
+      const box = document.getElementById('consoleRes');
+      document.getElementById('consoleMeta').textContent = 'SID: ' + sid.slice(0, 8);
+      try {
+        const res = await fetch('/submission/' + sid);
+        const data = await res.json();
+        if (!data.found) {
+          btn.disabled = false;
+          return;
+        }
+        if (data.state !== 'Finished') {
+          box.innerHTML = `<div class="verdict-banner warn">
+            <span class="verdict-title"><span class="spinner"></span> ${esc(data.state === 'Judging' ? '判题节点编译运行中...' : '队列等待调度中 (Pending)...')}</span>
+            <span class="verdict-time">ID: ${esc(sid.slice(0, 8))}</span>
+          </div>`;
+          setTimeout(() => pollSubmission(sid, btn), 150);
+          return;
+        }
+        renderResult(data);
+        btn.disabled = false;
+      } catch (e) {
+        btn.disabled = false;
+      }
+    }
+
+    function renderResult(data) {
+      const box = document.getElementById('consoleRes');
+      const st = data.status;
+      const elapsed = (data.elapsed_ms !== undefined) ? (data.elapsed_ms + ' ms') : '';
+      let bannerCls = 'err', icon = '✕', title = data.reason || ('运行异常 (code=' + st + ')');
+
+      if (st === 0) {
+        const passedAll = (data.stdout || '').indexOf('通过全部测试用例') !== -1;
+        bannerCls = passedAll ? 'ok' : 'warn';
+        icon = passedAll ? '✓' : '!';
+        title = passedAll ? '解答正确 (Accepted)' : '编译运行完成（未通过全部用例）';
+        if (passedAll) {
+          const solved = new Set(JSON.parse(localStorage.getItem('pulseoj_solved') || '[]'));
+          solved.add(problemNum);
+          localStorage.setItem('pulseoj_solved', JSON.stringify(Array.from(solved)));
+        }
+      } else if (st === -3) {
+        title = '编译错误 (Compile Error)';
+      } else if (st === 31 || st === -7) {
+        icon = '🛡';
+        title = '安全沙箱拦截';
+      } else if (st === 24) {
+        bannerCls = 'warn';
+        icon = '⏱';
+        title = '超出时间限制 (Time Limit Exceeded)';
+      } else if (st === -4) {
+        bannerCls = 'warn';
+        icon = '⚠';
+        title = '系统维护中（PulseConfig 热管控）';
+      }
+
+      let html = `<div class="verdict-banner ${bannerCls}">
+        <span class="verdict-title">${icon} ${esc(title)}</span>
+        <span class="verdict-time">${esc(elapsed)}</span>
+      </div>`;
+
+      if (st === 0) {
+        html += `<div class="out-label">标准输出 (stdout)</div><pre class="out-pre">${esc(data.stdout || '(无输出)')}</pre>`;
+        if (data.stderr) {
+          html += `<div class="out-label">标准错误 (stderr)</div><pre class="out-pre" style="color:var(--hard);">${esc(data.stderr)}</pre>`;
+        }
+      } else {
+        html += `<div class="out-label">详细信息</div><pre class="out-pre">${esc(data.reason || '无详细日志')}</pre>`;
+      }
+      box.innerHTML = html;
+
+      if (document.getElementById('tabHist').style.display !== 'none') {
+        loadProblemHistory();
+      }
+    }
+
+    async function loadProblemHistory() {
+      const box = document.getElementById('histList');
+      try {
+        const res = await fetch('/submissions');
+        const data = await res.json();
+        const items = (data.submissions || []).filter(x => String(x.problem_id) === problemNum);
+        if (!items.length) {
+          box.textContent = '本题暂无提交记录。';
+          return;
+        }
+        box.innerHTML = items.map(it => {
+          let cls = 'warn', txt = it.state;
+          if (it.state === 'Finished') {
+            cls = it.status === 0 ? 'ok' : (it.status === 24 || it.status === -4 ? 'warn' : 'err');
+            txt = it.status === 0 ? '编译运行成功' : it.reason;
+          }
+          return `<div class="hist-item">
+            <div>
+              <div class="hist-verdict ${cls}">${esc(txt)}</div>
+              <div style="font-size:11px;color:var(--text-3);font-family:var(--mono);margin-top:3px;">ID: ${esc(it.submission_id.slice(0, 12))}</div>
+            </div>
+            <div style="font-family:var(--mono);color:var(--text-2);">${it.state === 'Finished' ? it.elapsed_ms + ' ms' : '...'}</div>
+          </div>`;
+        }).join('');
+      } catch (e) {
+        box.textContent = '加载失败';
+      }
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        const dot = document.getElementById('healthDot');
+        const lbl = document.getElementById('healthLabel');
+        if (data.maintenance) {
+          dot.className = 'status-dot maint';
+          lbl.textContent = '维护模式';
+        } else {
+          dot.className = 'status-dot';
+          lbl.textContent = '集群在线';
+        }
+      } catch (e) {}
+    }
+    loadHealth();
+  </script>
+</body>
 </html>

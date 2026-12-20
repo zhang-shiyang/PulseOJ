@@ -49,6 +49,9 @@ namespace ns_view
                 replaceAll(row, "{{number}}", escapeHtml(q.number));
                 replaceAll(row, "{{title}}", escapeHtml(q.title));
                 replaceAll(row, "{{star}}", escapeHtml(q.star));
+                replaceAll(row, "{{star_class}}", starToClass(q.star));
+                replaceAll(row, "{{cpu_limit}}", std::to_string(q.cpu_limit));
+                replaceAll(row, "{{mem_limit_mb}}", std::to_string((q.mem_limit + 512) / 1024));
                 rows += row;
             }
 
@@ -66,12 +69,22 @@ namespace ns_view
             replaceAll(tpl, "{{number}}", escapeHtml(q.number));
             replaceAll(tpl, "{{title}}", escapeHtml(q.title));
             replaceAll(tpl, "{{star}}", escapeHtml(q.star));
+            replaceAll(tpl, "{{star_class}}", starToClass(q.star));
+            replaceAll(tpl, "{{cpu_limit}}", std::to_string(q.cpu_limit));
+            replaceAll(tpl, "{{mem_limit_mb}}", std::to_string((q.mem_limit + 512) / 1024));
             replaceAll(tpl, "{{desc}}", escapeHtml(q.desc));
             replaceAll(tpl, "{{pre_code}}", escapeHtml(q.header));
             *html = tpl;
         }
 
     private:
+        static std::string starToClass(const std::string &star)
+        {
+            if (star == "困难" || star == "Hard") return "hard";
+            if (star == "中等" || star == "Medium") return "medium";
+            return "easy";
+        }
+
         static std::string escapeHtml(const std::string &src)
         {
             std::string out;
