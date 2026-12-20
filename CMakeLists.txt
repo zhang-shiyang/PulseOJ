@@ -14,7 +14,7 @@ pkg_check_modules(JSONCPP REQUIRED jsoncpp)
 # --- PulseRPC dependency (prefer local sibling ../PulseRPC, fallback to FetchContent v1.0.0) ---
 set(PULSERPC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../PulseRPC" CACHE PATH "Path to local PulseRPC directory")
 set(PULSERPC_GIT_REPO "https://github.com/zhang-shiyang/PulseRPC.git" CACHE STRING "PulseRPC Git repository URL")
-set(PULSERPC_GIT_TAG "v1.0.0" CACHE STRING "PulseRPC Git tag/branch for FetchContent")
+set(PULSERPC_GIT_TAG "v1.0.1" CACHE STRING "PulseRPC Git tag/branch for FetchContent")
 
 set(RPC_BUILD_EXAMPLES ON CACHE BOOL "" FORCE)
 set(RPC_BUILD_TESTS OFF CACHE BOOL "" FORCE)
