@@ -173,8 +173,8 @@ int main()
         }
         std::cout << "  PASSED" << std::endl;
 
-        // [TEST 4] Seccomp-BPF sandbox blocks fork/system & socket syscalls (SIGSYS)
-        std::cout << "[TEST 4] Seccomp-BPF sandbox interception (fork & socket -> SIGSYS)..." << std::endl;
+        // [TEST 4] Seccomp-BPF sandbox, forbidden #include, wall-clock timeout & bounded stdout
+        std::cout << "[TEST 4] Sandbox security (fork/socket SIGSYS, #include /etc/passwd, sleep TLE, 2MB stdout cap)..." << std::endl;
         {
             Json::Value req;
             req["code"] =
@@ -207,6 +207,70 @@ int main()
             Json::Value rsp;
             CHECK(rpc::JsonUtil::unserialize(out_json, rsp));
             CHECK(rsp["status"].asInt() == SIGSYS);
+        }
+        {
+            // Forbidden absolute #include path (information disclosure defense)
+            Json::Value req;
+            req["code"] = "#include \"/etc/passwd\"\nclass Solution { public: int climbStairs(int n) { return n; } };\n";
+            req["input"] = "";
+            std::string in_json, out_json;
+            rpc::JsonUtil::serialize(req, in_json);
+            ctrl.Judge("3", in_json, &out_json);
+
+            Json::Value rsp;
+            CHECK(rpc::JsonUtil::unserialize(out_json, rsp));
+            CHECK(rsp["status"].asInt() == -7);
+        }
+        {
+            // sleep(20) consumes 0 CPU, must be killed by wall-clock timeout (~3s for cpu_limit=1)
+            Json::Value req;
+            req["code"] =
+                "#include <iostream>\n"
+                "#include <unistd.h>\n"
+                "using namespace std;\n"
+                "class Solution { public: int climbStairs(int n) { sleep(20); return n; } };\n";
+            req["input"] = "";
+            std::string in_json, out_json;
+            rpc::JsonUtil::serialize(req, in_json);
+            auto t0 = std::chrono::steady_clock::now();
+            ctrl.Judge("3", in_json, &out_json);
+            auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                  std::chrono::steady_clock::now() - t0)
+                                  .count();
+
+            Json::Value rsp;
+            CHECK(rpc::JsonUtil::unserialize(out_json, rsp));
+            CHECK(rsp["status"].asInt() == SIGXCPU);
+            CHECK(elapsed_ms < 8000);
+        }
+        {
+            // Huge stdout (> 1MB) must be truncated to 64KB without tripping PulseRPC 1MB frame limit
+            Json::Value req;
+            req["code"] =
+                "#include <iostream>\n"
+                "#include <string>\n"
+                "using namespace std;\n"
+                "class Solution {\n"
+                "public:\n"
+                "    int climbStairs(int n) {\n"
+                "        static bool printed = false;\n"
+                "        if (!printed) { printed = true; cout << string(1500000, 'A') << '\\n'; }\n"
+                "        if (n <= 2) return n;\n"
+                "        int a = 1, b = 2;\n"
+                "        for (int i = 3; i <= n; ++i) { int c = a + b; a = b; b = c; }\n"
+                "        return b;\n"
+                "    }\n"
+                "};\n";
+            req["input"] = "";
+            std::string in_json, out_json;
+            rpc::JsonUtil::serialize(req, in_json);
+            ctrl.Judge("3", in_json, &out_json);
+
+            Json::Value rsp;
+            CHECK(rpc::JsonUtil::unserialize(out_json, rsp));
+            CHECK(rsp["status"].asInt() == 0);
+            CHECK(rsp["stdout"].asString().size() < 70000);
+            CHECK(rsp["stdout"].asString().find("已截断") != std::string::npos);
         }
         std::cout << "  PASSED" << std::endl;
 

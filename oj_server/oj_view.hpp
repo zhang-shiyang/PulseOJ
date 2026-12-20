@@ -46,9 +46,9 @@ namespace ns_view
             for (const auto &q : questions)
             {
                 std::string row = row_tpl;
-                replaceAll(row, "{{number}}", q.number);
-                replaceAll(row, "{{title}}", q.title);
-                replaceAll(row, "{{star}}", q.star);
+                replaceAll(row, "{{number}}", escapeHtml(q.number));
+                replaceAll(row, "{{title}}", escapeHtml(q.title));
+                replaceAll(row, "{{star}}", escapeHtml(q.star));
                 rows += row;
             }
 
@@ -63,15 +63,33 @@ namespace ns_view
                 *html = "<h1>Failed to load one_question.html</h1>";
                 return;
             }
-            replaceAll(tpl, "{{number}}", q.number);
-            replaceAll(tpl, "{{title}}", q.title);
-            replaceAll(tpl, "{{star}}", q.star);
-            replaceAll(tpl, "{{desc}}", q.desc);
-            replaceAll(tpl, "{{pre_code}}", q.header);
+            replaceAll(tpl, "{{number}}", escapeHtml(q.number));
+            replaceAll(tpl, "{{title}}", escapeHtml(q.title));
+            replaceAll(tpl, "{{star}}", escapeHtml(q.star));
+            replaceAll(tpl, "{{desc}}", escapeHtml(q.desc));
+            replaceAll(tpl, "{{pre_code}}", escapeHtml(q.header));
             *html = tpl;
         }
 
     private:
+        static std::string escapeHtml(const std::string &src)
+        {
+            std::string out;
+            out.reserve(src.size());
+            for (char c : src)
+            {
+                switch (c)
+                {
+                case '&':  out += "&amp;"; break;
+                case '<':  out += "&lt;"; break;
+                case '>':  out += "&gt;"; break;
+                case '"':  out += "&quot;"; break;
+                default:   out.push_back(c); break;
+                }
+            }
+            return out;
+        }
+
         static void replaceAll(std::string &str, const std::string &from, const std::string &to)
         {
             if (from.empty()) return;

@@ -17,6 +17,7 @@ int main(int argc, char *argv[])
     int broker_port = (argc > 5) ? std::atoi(argv[5]) : 7070;
 
     Server svr;
+    svr.set_payload_max_length(256 * 1024); // 限制单次 HTTP 请求体最大 256KB
     Control ctrl(reg_ip, reg_port, broker_ip, broker_port);
 
     svr.Get("/health", [&ctrl](const Request &, Response &resp) {

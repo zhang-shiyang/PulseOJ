@@ -12,8 +12,8 @@
         charset="utf-8"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.2.6/ext-language_tools.js" type="text/javascript"
         charset="utf-8"></script>
-    <!-- 引入 jQuery -->
-    <script src="http://code.jquery.com/jquery-2.1.1.min.js"></script>
+    <!-- 引入 jQuery (HTTPS) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 
     <style>
         /* 全局样式重置 */
@@ -156,7 +156,8 @@
                 <pre>{{desc}}</pre>
             </div>
             <div class="right_code">
-                <pre id="code" class="ace_editor"><textarea class="ace_text-input">{{pre_code}}</textarea></pre>
+                <textarea id="pre_code_raw" style="display:none;">{{pre_code}}</textarea>
+                <pre id="code" class="ace_editor"></pre>
             </div>
         </div>
 
@@ -183,7 +184,7 @@
             enableSnippets: true,
             enableLiveAutocompletion: true
         });
-        editor.setValue(`{{pre_code}}`, 1);
+        editor.setValue(document.getElementById("pre_code_raw").value, 1);
 
         // 异步提交代码并轮询判题状态
         function submit(){

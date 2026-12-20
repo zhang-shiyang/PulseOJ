@@ -136,9 +136,26 @@ namespace ns_control
                 return;
             }
 
+            if (!in_value["code"].isString())
+            {
+                Json::Value err;
+                err["status"] = -1;
+                err["reason"] = "提交报文缺少字符串字段 'code'";
+                rpc::JsonUtil::serialize(err, *out_json);
+                return;
+            }
             std::string code = in_value["code"].asString();
+            std::string input = in_value["input"].isString() ? in_value["input"].asString() : "";
+            if (code.size() > 65536 || input.size() > 65536)
+            {
+                Json::Value err;
+                err["status"] = -8;
+                err["reason"] = "提交代码或输入体积超出限制（最大 64KB）";
+                rpc::JsonUtil::serialize(err, *out_json);
+                return;
+            }
             Json::Value compile_value;
-            compile_value["input"] = in_value["input"].asString();
+            compile_value["input"] = input;
             compile_value["code"] = code + "\n" + q.tail;
             compile_value["cpu_limit"] = q.cpu_limit;
             compile_value["mem_limit"] = q.mem_limit;

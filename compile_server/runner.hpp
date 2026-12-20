@@ -1,14 +1,17 @@
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <cstdlib>
 #include <fcntl.h>
 #include <iostream>
+#include <signal.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <thread>
 #include <vector>
 
 #if defined(__linux__) && defined(__x86_64__)
@@ -147,8 +150,8 @@ namespace ns_runner
 
             umask(0);
             int _stdin_fd = open(_stdin.c_str(), O_CREAT | O_RDONLY, 0644);
-            int _stdout_fd = open(_stdout.c_str(), O_CREAT | O_WRONLY, 0644);
-            int _stderr_fd = open(_stderr.c_str(), O_CREAT | O_WRONLY, 0644);
+            int _stdout_fd = open(_stdout.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
+            int _stderr_fd = open(_stderr.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
 
             if (_stdin_fd < 0 || _stdout_fd < 0 || _stderr_fd < 0)
             {
@@ -186,15 +189,38 @@ namespace ns_runner
             }
             else
             {
-                // 父进程: 等待子进程退出
+                // 父进程: 带墙钟真实时间超时等待子进程退出（防 sleep/阻塞读绕过 RLIMIT_CPU）
                 close(_stdin_fd);
                 close(_stdout_fd);
                 close(_stderr_fd);
 
-                int status = 0; 
-                waitpid(pid, &status, 0);
-                OJ_LOG(LogLevel::INFO) << "运行完毕, info: " << (status & 0x7F);
-                return status & 0x7F;
+                int wall_ms = (cpu_limit > 0 ? (cpu_limit + 2) : 3) * 1000;
+                auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(wall_ms);
+                int status = 0;
+                while (true)
+                {
+                    pid_t r = waitpid(pid, &status, WNOHANG);
+                    if (r == pid)
+                    {
+                        break;
+                    }
+                    if (r < 0)
+                    {
+                        return -2;
+                    }
+                    if (std::chrono::steady_clock::now() >= deadline)
+                    {
+                        kill(pid, SIGKILL);
+                        waitpid(pid, &status, 0);
+                        OJ_LOG(LogLevel::WARNING) << "用户程序触发墙钟超时(" << wall_ms << "ms)，已强杀";
+                        return SIGXCPU;
+                    }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(15));
+                }
+
+                int sig = WIFSIGNALED(status) ? WTERMSIG(status) : 0;
+                OJ_LOG(LogLevel::INFO) << "运行完毕, signal: " << sig;
+                return sig;
             }
         }
     };

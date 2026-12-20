@@ -1,6 +1,9 @@
 #pragma once
 
+#include <algorithm>
+#include <cctype>
 #include <signal.h>
+#include <sstream>
 #include <json/json.h>
 #include "../comm/Log.hpp"
 #include "../comm/Util.hpp"
@@ -29,6 +32,29 @@ namespace ns_compile_and_run
             unlink(PathUtil::Stderr(file_name).c_str());
         }
 
+        // 检测源码中是否包含绝对路径 #include（防止 #include "/etc/passwd" 或 "/dev/random" 攻击）
+        static bool HasForbiddenInclude(const std::string &code)
+        {
+            std::istringstream iss(code);
+            std::string line;
+            while (std::getline(iss, line))
+            {
+                size_t p = 0;
+                while (p < line.size() && std::isspace(static_cast<unsigned char>(line[p]))) ++p;
+                if (p >= line.size() || line[p] != '#') continue;
+                ++p;
+                while (p < line.size() && std::isspace(static_cast<unsigned char>(line[p]))) ++p;
+                if (line.compare(p, 7, "include") != 0) continue;
+                p += 7;
+                while (p < line.size() && std::isspace(static_cast<unsigned char>(line[p]))) ++p;
+                if (p + 1 < line.size() && (line[p] == '"' || line[p] == '<') && line[p + 1] == '/')
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         // 状态码转描述信息
         static std::string CodeToDesc(int code, const std::string &file_name)
         {
@@ -39,13 +65,19 @@ namespace ns_compile_and_run
                 desc = "编译运行成功";
                 break;
             case -1:
-                desc = "提交的代码为空";
+                desc = "提交的代码为空或格式非法";
                 break;
             case -2:
-                desc = "未知错误";
+                desc = "系统内部错误";
                 break;
             case -3:
-                FileUtil::ReadFile(PathUtil::CompileError(file_name), &desc, true);
+                FileUtil::ReadFileBounded(PathUtil::CompileError(file_name), &desc, 65536);
+                break;
+            case -7:
+                desc = "安全拦截：禁止引用绝对路径头文件（#include \"/...\"）";
+                break;
+            case -8:
+                desc = "提交代码体积超出限制（最大 64KB）";
                 break;
             case SIGABRT:
                 desc = "内存超过限制";
@@ -79,22 +111,43 @@ namespace ns_compile_and_run
         {
             Json::Value in_value;
             Json::Reader reader;
-            reader.parse(in_json, in_value);
+            if (!reader.parse(in_json, in_value) || !in_value.isObject())
+            {
+                Json::Value err;
+                err["status"] = -1;
+                err["reason"] = "请求 JSON 格式非法";
+                Json::FastWriter fw;
+                *out_json = fw.write(err);
+                return;
+            }
 
-            std::string code = in_value["code"].asString();
-            std::string input = in_value["input"].asString();
-            int cpu_limit = in_value["cpu_limit"].asInt();
-            int mem_limit = in_value["mem_limit"].asInt();
+            std::string code = in_value["code"].isString() ? in_value["code"].asString() : "";
+            std::string input = in_value["input"].isString() ? in_value["input"].asString() : "";
+            int cpu_limit = in_value["cpu_limit"].isIntegral() ? in_value["cpu_limit"].asInt() : 2;
+            int mem_limit = in_value["mem_limit"].isIntegral() ? in_value["mem_limit"].asInt() : 65536;
+            cpu_limit = std::max(1, std::min(cpu_limit, 10));
+            mem_limit = std::max(16384, std::min(mem_limit, 524288));
 
             int status_code = 0; // 状态码
             int run_result = 0;  // 运行结果
             Json::Value out_value; // 出参
             std::string file_name;
 
-            // 代码为空
-            if (code.size() == 0)
+            // 代码为空或超长
+            if (code.empty())
             {
                 status_code = -1;
+                goto END;
+            }
+            if (code.size() > 65536 || input.size() > 65536)
+            {
+                status_code = -8;
+                goto END;
+            }
+            // 前置拦截绝对路径 #include
+            if (HasForbiddenInclude(code))
+            {
+                status_code = -7;
                 goto END;
             }
 
@@ -104,8 +157,9 @@ namespace ns_compile_and_run
             // 生成唯一文件名
             file_name = FileUtil::UniqFileName();
 
-            // 写入源文件
-            if (!FileUtil::WriteFile(PathUtil::Src(file_name), code))
+            // 写入源文件与标准输入文件
+            if (!FileUtil::WriteFile(PathUtil::Src(file_name), code) ||
+                !FileUtil::WriteFile(PathUtil::Stdin(file_name), input))
             {
                 status_code = -2;
                 goto END;
@@ -132,16 +186,16 @@ namespace ns_compile_and_run
             out_value["status"] = status_code;                        
             out_value["reason"] = CodeToDesc(status_code, file_name); 
 
-            // 运行成功, 读取输出
+            // 运行成功, 有界读取输出（防止大输出撞爆 PulseRPC 1MB 帧上限）
             if (status_code == 0)
             {
                 std::string stdout_str; // 出参
-                FileUtil::ReadFile(PathUtil::Stdout(file_name), &stdout_str, true);
-                out_value["stdout"] = stdout_str; 
+                FileUtil::ReadFileBounded(PathUtil::Stdout(file_name), &stdout_str, 65536);
+                out_value["stdout"] = stdout_str;
 
                 std::string stderr_str;
-                FileUtil::ReadFile(PathUtil::Stderr(file_name), &stderr_str, true);
-                out_value["stderr"] = stderr_str; 
+                FileUtil::ReadFileBounded(PathUtil::Stderr(file_name), &stderr_str, 65536);
+                out_value["stderr"] = stderr_str;
             }
 
             // 构造返回JSON

@@ -1,10 +1,14 @@
 #pragma once
 
-#include <iostream>
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <sys/wait.h>
+#include <chrono>
 #include <fcntl.h>
+#include <iostream>
+#include <signal.h>
+#include <sys/resource.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <thread>
 #include <unistd.h>
 #include "../comm/Log.hpp"
 #include "../comm/Util.hpp"
@@ -14,7 +18,7 @@ namespace ns_compiler
     using namespace LogModule;
     using namespace UtilModule;
 
-    // 编译模块
+    // 编译模块（带资源限制与墙钟超时强杀，防止模板炸弹与阻塞编译）
     class Compiler
     {
     public:
@@ -22,42 +26,84 @@ namespace ns_compiler
         ~Compiler() = default;
 
         // 编译源文件, 生成可执行程序
-        static bool Compile(const std::string &file_name)
+        static bool Compile(const std::string &file_name, int wall_timeout_ms = 12000)
         {
+            std::string err_path = PathUtil::CompileError(file_name);
+            std::string exe_path = PathUtil::Exe(file_name);
+            std::string src_path = PathUtil::Src(file_name);
+
             pid_t pid = fork();
             if (pid < 0)
             {
-                OJ_LOG(LogLevel::ERROR) << "创建子进程失败";
+                OJ_LOG(LogLevel::ERROR) << "创建编译子进程失败";
                 return false;
             }
             else if (pid == 0)
             {
-                // 子进程: 执行编译逻辑
+                // 子进程：严禁调用带锁的日志或 exit()，仅执行异步信号安全操作与 _exit()
                 umask(0);
-                int _stderr = open(PathUtil::CompileError(file_name).c_str(), O_CREAT | O_WRONLY, 0644);
-                if (_stderr < 0)
+                int err_fd = open(err_path.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
+                if (err_fd < 0)
                 {
-                    OJ_LOG(LogLevel::WARNING) << "打开stderr文件失败";
-                    exit(1);
+                    _exit(1);
                 }
-                
-                // 标准错误重定向到文件
-                dup2(_stderr, 2);
 
-                // 程序替换执行编译
-                execlp("g++", "g++", "-o", PathUtil::Exe(file_name).c_str(), PathUtil::Src(file_name).c_str(),
-                       "-D", "COMPILER_ONLINE", "-std=c++11", nullptr);
+                dup2(err_fd, 2);
+                close(err_fd);
 
-                OJ_LOG(LogLevel::ERROR) << "启动编译器g++失败";
-                exit(2);
+                // 限制编译器资源（防递归模板炸弹耗尽 CPU/内存/磁盘）
+                struct rlimit cpu_rl;
+                cpu_rl.rlim_cur = 10;
+                cpu_rl.rlim_max = 10;
+                setrlimit(RLIMIT_CPU, &cpu_rl);
+
+                struct rlimit mem_rl;
+                mem_rl.rlim_cur = 1024ull * 1024ull * 1024ull; // 1 GB 虚拟内存上限
+                mem_rl.rlim_max = 1024ull * 1024ull * 1024ull;
+                setrlimit(RLIMIT_AS, &mem_rl);
+
+                struct rlimit fsize_rl;
+                fsize_rl.rlim_cur = 4u * 1024u * 1024u; // 4 MB
+                fsize_rl.rlim_max = 4u * 1024u * 1024u;
+                setrlimit(RLIMIT_FSIZE, &fsize_rl);
+
+                execlp("g++", "g++", "-o", exe_path.c_str(), src_path.c_str(),
+                       "-D", "COMPILER_ONLINE", "-std=c++11",
+                       "-fmax-errors=5", "-fno-diagnostics-show-caret", nullptr);
+                _exit(2);
             }
             else
             {
-                // 父进程: 等待子进程完成
-                waitpid(pid, nullptr, 0);
-                if (FileUtil::IsFileExists(PathUtil::Exe(file_name)))
+                // 父进程：带墙钟超时轮询，超时直接 SIGKILL 强杀 g++
+                auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(wall_timeout_ms);
+                int status = 0;
+                bool finished = false;
+                while (true)
                 {
-                    OJ_LOG(LogLevel::INFO) << PathUtil::Src(file_name) << "编译成功";
+                    pid_t r = waitpid(pid, &status, WNOHANG);
+                    if (r == pid)
+                    {
+                        finished = true;
+                        break;
+                    }
+                    if (r < 0)
+                    {
+                        break;
+                    }
+                    if (std::chrono::steady_clock::now() >= deadline)
+                    {
+                        kill(pid, SIGKILL);
+                        waitpid(pid, &status, 0);
+                        FileUtil::WriteFile(err_path, "编译超时（已触发编译器墙钟超时保护）\n");
+                        OJ_LOG(LogLevel::WARNING) << src_path << " 编译超时，已强杀";
+                        return false;
+                    }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+                }
+
+                if (finished && WIFEXITED(status) && WEXITSTATUS(status) == 0 && FileUtil::IsFileExists(exe_path))
+                {
+                    OJ_LOG(LogLevel::INFO) << src_path << " 编译成功";
                     return true;
                 }
             }
@@ -65,4 +111,4 @@ namespace ns_compiler
             return false;
         }
     };
-}
+} // namespace ns_compiler

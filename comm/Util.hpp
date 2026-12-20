@@ -34,7 +34,8 @@ namespace UtilModule
         {
             struct timeval _time; // 出参
             gettimeofday(&_time, nullptr);
-            return std::to_string(_time.tv_sec * 1000 + _time.tv_usec / 1000);
+            int64_t ms = static_cast<int64_t>(_time.tv_sec) * 1000 + _time.tv_usec / 1000;
+            return std::to_string(ms);
         }
     };
 
@@ -109,13 +110,13 @@ namespace UtilModule
             return false;
         }
 
-        // 生成唯一文件名(时间戳+原子自增ID)
+        // 生成唯一文件名(毫秒时间戳 + 进程PID + 进程内原子自增ID，防同机多 Worker 撞名)
         static std::string UniqFileName()
         {
             static std::atomic_uint id(0);
-            id++;
+            unsigned int seq = id.fetch_add(1) + 1;
             std::string ms = TimeUtil::GetTimeMs();
-            return ms + "_" + std::to_string(id);
+            return ms + "_" + std::to_string(getpid()) + "_" + std::to_string(seq);
         }
 
         // 写入文件
@@ -127,6 +128,27 @@ namespace UtilModule
 
             out.write(content.c_str(), content.size());
             out.close();
+            return true;
+        }
+
+        // 有界读取文件，防止大输出打爆内存或超过 PulseRPC 1MB 单帧上限
+        static bool ReadFileBounded(const std::string &target, std::string *content, size_t max_bytes = 65536)
+        {
+            content->clear();
+            std::ifstream in(target, std::ios::binary);
+            if (!in.is_open())
+            {
+                return false;
+            }
+            content->resize(max_bytes);
+            in.read(&(*content)[0], static_cast<std::streamsize>(max_bytes));
+            std::streamsize n = in.gcount();
+            content->resize(static_cast<size_t>(n));
+            if (in.peek() != std::ifstream::traits_type::eof())
+            {
+                content->append("\n... [输出超过限制已截断]");
+            }
+            in.close();
             return true;
         }
 
