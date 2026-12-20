@@ -185,55 +185,72 @@
         });
         editor.setValue(`{{pre_code}}`, 1);
 
-        // 提交代码
+        // 异步提交代码并轮询判题状态
         function submit(){
             var code = editor.getSession().getValue();
             var number = $(".container .part1 .left_desc h3 #number").text();
-            var judge_url = "/judge/" + number;
+            var submit_url = "/judge_async/" + number;
+            var result_div = $(".container .part2 .result");
+            result_div.empty();
+            $("<p>", { text: "正在提交到分布式判题队列..." }).appendTo(result_div);
 
-            // AJAX 提交判题
             $.ajax({
-                method: 'Post',   
-                url: judge_url,   
-                dataType: 'json', 
-                contentType: 'application/json;charset=utf-8', 
+                method: 'POST',
+                url: submit_url,
+                dataType: 'json',
+                contentType: 'application/json;charset=utf-8',
                 data: JSON.stringify({
-                    'code':code,
+                    'code': code,
                     'input': ''
                 }),
                 success: function(data){
-                    show_result(data);
+                    if (data.state === "Finished") {
+                        show_result(data);
+                        return;
+                    }
+                    var sid = data.submission_id;
+                    result_div.empty();
+                    $("<p>", { text: "已进入队列（ID: " + sid.slice(0, 8) + "），等待判题..." }).appendTo(result_div);
+                    poll_result(sid);
                 }
             });
+
+            function poll_result(sid) {
+                $.ajax({
+                    method: 'GET',
+                    url: "/submission/" + sid,
+                    dataType: 'json',
+                    success: function(data) {
+                        if (!data.found) {
+                            return;
+                        }
+                        if (data.state !== "Finished") {
+                            result_div.empty();
+                            $("<p>", { text: "状态: " + data.state + "（ID: " + sid.slice(0, 8) + "）..." }).appendTo(result_div);
+                            setTimeout(function() { poll_result(sid); }, 150);
+                            return;
+                        }
+                        show_result(data);
+                    }
+                });
+            }
 
             // 显示运行结果
             function show_result(data)
             {
-                var result_div = $(".container .part2 .result");
                 result_div.empty();
 
                 var _status = data.status;
                 var _reason = data.reason;
+                var elapsed = (data.elapsed_ms !== undefined) ? (" (" + data.elapsed_ms + " ms)") : "";
 
-                var reason_lable = $( "<p>",{
-                       text: _reason
-                });
-                reason_lable.appendTo(result_div);
+                $("<p>", {
+                    text: _reason + elapsed
+                }).appendTo(result_div);
 
                 if(_status == 0){
-                    var _stdout = data.stdout;
-                    var _stderr = data.stderr;
-
-                    var stdout_lable = $("<pre>", {
-                        text: _stdout
-                    });
-
-                    var stderr_lable = $("<pre>", {
-                        text: _stderr
-                    })
-
-                    stdout_lable.appendTo(result_div);
-                    stderr_lable.appendTo(result_div);
+                    $("<pre>", { text: data.stdout || "" }).appendTo(result_div);
+                    $("<pre>", { text: data.stderr || "" }).appendTo(result_div);
                 }
             }
         }

@@ -173,8 +173,108 @@ int main()
         }
         std::cout << "  PASSED" << std::endl;
 
-        // [TEST 4] PulseConfig hot-push maintenance mode switch
-        std::cout << "[TEST 4] PulseConfig hot-push maintenance mode switch..." << std::endl;
+        // [TEST 4] Seccomp-BPF sandbox blocks fork/system & socket syscalls (SIGSYS)
+        std::cout << "[TEST 4] Seccomp-BPF sandbox interception (fork & socket -> SIGSYS)..." << std::endl;
+        {
+            Json::Value req;
+            req["code"] =
+                "#include <iostream>\n"
+                "#include <unistd.h>\n"
+                "using namespace std;\n"
+                "class Solution { public: int climbStairs(int n) { fork(); return n; } };\n";
+            req["input"] = "";
+            std::string in_json, out_json;
+            rpc::JsonUtil::serialize(req, in_json);
+            ctrl.Judge("3", in_json, &out_json);
+
+            Json::Value rsp;
+            CHECK(rpc::JsonUtil::unserialize(out_json, rsp));
+            CHECK(rsp["status"].asInt() == SIGSYS);
+            CHECK(rsp["reason"].asString().find("SIGSYS") != std::string::npos);
+        }
+        {
+            Json::Value req;
+            req["code"] =
+                "#include <iostream>\n"
+                "#include <sys/socket.h>\n"
+                "using namespace std;\n"
+                "class Solution { public: int climbStairs(int n) { socket(AF_INET, SOCK_STREAM, 0); return n; } };\n";
+            req["input"] = "";
+            std::string in_json, out_json;
+            rpc::JsonUtil::serialize(req, in_json);
+            ctrl.Judge("3", in_json, &out_json);
+
+            Json::Value rsp;
+            CHECK(rpc::JsonUtil::unserialize(out_json, rsp));
+            CHECK(rsp["status"].asInt() == SIGSYS);
+        }
+        std::cout << "  PASSED" << std::endl;
+
+        // [TEST 5] Async judge queue & submission history API
+        std::cout << "[TEST 5] Async judge queue (Pending -> Finished) & submission history..." << std::endl;
+        {
+            Json::Value req;
+            req["code"] =
+                "#include <iostream>\n"
+                "using namespace std;\n"
+                "class Solution {\n"
+                "public:\n"
+                "    int climbStairs(int n) {\n"
+                "        if (n <= 2) return n;\n"
+                "        int a = 1, b = 2;\n"
+                "        for (int i = 3; i <= n; ++i) { int c = a + b; a = b; b = c; }\n"
+                "        return b;\n"
+                "    }\n"
+                "};\n";
+            req["input"] = "";
+            std::string in_json;
+            rpc::JsonUtil::serialize(req, in_json);
+
+            std::vector<std::string> sids;
+            for (int i = 0; i < 3; ++i)
+            {
+                std::string submit_out;
+                CHECK(ctrl.SubmitAsync("3", in_json, &submit_out));
+                Json::Value sub_rsp;
+                CHECK(rpc::JsonUtil::unserialize(submit_out, sub_rsp));
+                CHECK(!sub_rsp["submission_id"].asString().empty());
+                sids.push_back(sub_rsp["submission_id"].asString());
+            }
+
+            // Poll all 3 async submissions until Finished
+            for (const auto &sid : sids)
+            {
+                bool finished = false;
+                for (int attempt = 0; attempt < 100; ++attempt)
+                {
+                    std::string query_out;
+                    CHECK(ctrl.GetSubmission(sid, &query_out));
+                    Json::Value q_rsp;
+                    CHECK(rpc::JsonUtil::unserialize(query_out, q_rsp));
+                    CHECK(q_rsp["found"].asBool());
+                    if (q_rsp["state"].asString() == "Finished")
+                    {
+                        CHECK(q_rsp["status"].asInt() == 0);
+                        CHECK(q_rsp["stdout"].asString().find("通过全部测试用例") != std::string::npos);
+                        finished = true;
+                        break;
+                    }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                }
+                CHECK(finished);
+            }
+
+            std::string list_out;
+            ctrl.ListSubmissions(&list_out);
+            Json::Value list_rsp;
+            CHECK(rpc::JsonUtil::unserialize(list_out, list_rsp));
+            CHECK(list_rsp["submissions"].isArray());
+            CHECK(list_rsp["submissions"].size() >= 3);
+        }
+        std::cout << "  PASSED" << std::endl;
+
+        // [TEST 6] PulseConfig hot-push maintenance mode switch
+        std::cout << "[TEST 6] PulseConfig hot-push maintenance mode switch..." << std::endl;
         {
             config_center::ConfigClient admin("127.0.0.1", reg_port, "127.0.0.1", broker_port);
             CHECK(admin.set("oj.maintenance_mode", "true"));

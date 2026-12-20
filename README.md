@@ -15,7 +15,8 @@
 ## 核心特性
 
 - **动态判题集群（`PulseRPC` 驱动）**：`compile_worker` 启动后自动向 `RegistryServer` 注册 `CompileAndRun` 强类型 RPC 方法，底层由 `PulseNet` 多线程 Reactor + 独立业务线程池并发执行编译与运行，支持随时增删节点、宕机自动摘除与自动重试故障转移。
-- **Linux 子进程资源隔离沙箱**：每次判题通过 `fork` + `exec` 在独立子进程中执行 `g++` 编译与运行，通过 `setrlimit(RLIMIT_CPU / RLIMIT_AS)` 严格限制 CPU 时长与内存上限，并自动清理全部临时文件。
+- **内核级安全沙箱（`seccomp-BPF` + `setrlimit`）**：每次判题通过 `fork` + `exec` 在独立子进程中执行，通过 `setrlimit(RLIMIT_CPU / RLIMIT_AS / RLIMIT_FSIZE)` 限制 CPU、内存与输出文件大小（16MB），并内置零外部依赖的 Linux `seccomp-BPF` 系统调用过滤器，拦截 `fork`/`clone`/`socket`/`connect`/`unlink`/`ptrace` 等危险调用（触发即以 `SIGSYS` 强杀）并自动清理全部临时文件。
+- **异步判题队列与提交历史**：除兼容同步 `POST /judge/:id` 外，新增 `POST /judge_async/:id`、`GET /submission/:sid` 与 `GET /submissions` 接口，提交后毫秒级返回 `submission_id`（`Pending → Judging → Finished`），后台线程池并发经 `PulseRPC` 调度判题。
 - **免重启热运维（`PulseConfig` 联动）**：`oj_server` 订阅 `PulseConfig` 的 `Pub/Sub` 主题，在 Web 控制台修改 `oj.maintenance_mode`（维护模式开关）或 `oj.judge_timeout_ms`（判题超时阈值）后毫秒级热生效，无需重启服务。
 - **零重型依赖，一键构建**：内置轻量 C++ HTML 模板渲染器（替换 `ctemplate`）与纯 C++ 字符串分割（替换 `Boost`），CMake 优先复用本地 `../PulseRPC`，找不到时自动通过 `FetchContent` 拉取 `PulseRPC v1.0.1` 与 `PulseNet v1.0.0`。
 
@@ -57,8 +58,9 @@ cmake --build build -j
 ### 2. 运行全链路分布式判题测试
 
 ```bash
-# 自动拉起注册中心、主题服务、PulseConfig、2 台 compile_worker，验证：
-# 1) HTML 渲染  2) 真实 C++ 编译运行(AC + 编译错误)  3) 强杀判题机自动故障转移  4) PulseConfig 维护开关热生效
+# 自动拉起注册中心、主题服务、PulseConfig、2 台 compile_worker，验证 6 项全链路能力：
+# 1) HTML 渲染  2) 真实 C++ 编译运行(AC + 编译错误)  3) 强杀判题机自动故障转移
+# 4) seccomp-BPF 沙箱拦截 fork/socket(SIGSYS)  5) 异步判题队列与历史查询  6) PulseConfig 维护开关热生效
 ./build/oj_e2e_test
 ```
 

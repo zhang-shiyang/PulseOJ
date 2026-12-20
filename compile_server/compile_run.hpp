@@ -56,6 +56,15 @@ namespace ns_compile_and_run
             case SIGFPE:
                 desc = "浮点数溢出";
                 break;
+            case SIGSEGV:
+                desc = "段错误（内存非法访问）";
+                break;
+            case SIGXFSZ:
+                desc = "输出超出文件大小限制（16MB）";
+                break;
+            case SIGSYS:
+                desc = "触发沙箱安全拦截（禁止危险系统调用，SIGSYS）";
+                break;
             default:
                 desc = "未知错误: " + std::to_string(code);
                 break;

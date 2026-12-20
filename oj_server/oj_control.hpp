@@ -2,11 +2,14 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdlib>
+#include <deque>
 #include <iostream>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include <json/json.h>
@@ -16,6 +19,7 @@
 #include "oj_model.hpp"
 #include "oj_view.hpp"
 #include "rpc/client/clients.hpp"
+#include "rpc/common/thread_pool.hpp"
 #include "rpc/common/utils.hpp"
 
 namespace ns_control
@@ -25,16 +29,30 @@ namespace ns_control
     using namespace ns_model;
     using namespace ns_view;
 
-    // 分布式判题控制器：Model + View + PulseRPC 服务发现/负载均衡/重试 + PulseConfig 热配置
+    struct SubmissionRecord
+    {
+        std::string submission_id;
+        std::string problem_id;
+        std::string state; // "Pending" | "Judging" | "Finished"
+        int verdict_code = 0;
+        std::string reason;
+        std::string stdout_str;
+        std::string stderr_str;
+        int64_t elapsed_ms = 0;
+        int64_t created_at_ms = 0;
+    };
+
+    // 分布式判题控制器：Model + View + PulseRPC 服务发现/负载均衡/重试 + 异步判题队列 + PulseConfig 热配置
     class Control
     {
     public:
         Control(const std::string &registry_ip = "127.0.0.1", int registry_port = 8080,
                 const std::string &broker_ip = "127.0.0.1", int broker_port = 7070,
-                int judge_timeout_ms = 10000, int max_retries = 2)
+                int judge_timeout_ms = 10000, int max_retries = 2, size_t async_workers = 4)
             : _judge_client(true, registry_ip, registry_port, rpc::client::LoadBalanceStrategy::ROUND_ROBIN),
               _maintenance_mode(false),
-              _judge_timeout_ms(judge_timeout_ms)
+              _judge_timeout_ms(judge_timeout_ms),
+              _async_judge_pool(async_workers, 1024)
         {
             _judge_client.setTimeout(judge_timeout_ms);
             _judge_client.setMaxRetries(max_retries);
@@ -47,6 +65,7 @@ namespace ns_control
 
         ~Control()
         {
+            _async_judge_pool.stop();
             if (_topic_client)
             {
                 _topic_client->shutdown();
@@ -143,6 +162,163 @@ namespace ns_control
             }
         }
 
+        // 异步提交判题：立即返回 submission_id（Pending），后台线程池经 PulseRPC 调度执行
+        bool SubmitAsync(const std::string &number, const std::string &in_json, std::string *out_json)
+        {
+            std::string sid = rpc::UuidGenerator::next();
+            int64_t now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                 std::chrono::system_clock::now().time_since_epoch())
+                                 .count();
+
+            {
+                std::unique_lock<std::mutex> lock(_submissions_mutex);
+                SubmissionRecord rec;
+                rec.submission_id = sid;
+                rec.problem_id = number;
+                rec.state = "Pending";
+                rec.created_at_ms = now_ms;
+                _submissions[sid] = rec;
+                _submission_order.push_front(sid);
+                while (_submission_order.size() > kMaxSubmissionHistory)
+                {
+                    _submissions.erase(_submission_order.back());
+                    _submission_order.pop_back();
+                }
+            }
+
+            bool enqueued = _async_judge_pool.enqueue([this, sid, number, in_json]() {
+                {
+                    std::unique_lock<std::mutex> lock(_submissions_mutex);
+                    auto it = _submissions.find(sid);
+                    if (it != _submissions.end())
+                    {
+                        it->second.state = "Judging";
+                    }
+                }
+
+                auto t0 = std::chrono::steady_clock::now();
+                std::string result_json;
+                Judge(number, in_json, &result_json);
+                int64_t elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                      std::chrono::steady_clock::now() - t0)
+                                      .count();
+
+                Json::Value parsed;
+                rpc::JsonUtil::unserialize(result_json, parsed);
+
+                std::unique_lock<std::mutex> lock(_submissions_mutex);
+                auto it = _submissions.find(sid);
+                if (it != _submissions.end())
+                {
+                    it->second.state = "Finished";
+                    it->second.elapsed_ms = elapsed;
+                    if (parsed.isObject())
+                    {
+                        it->second.verdict_code = parsed["status"].asInt();
+                        it->second.reason = parsed["reason"].asString();
+                        if (parsed.isMember("stdout"))
+                        {
+                            it->second.stdout_str = parsed["stdout"].asString();
+                        }
+                        if (parsed.isMember("stderr"))
+                        {
+                            it->second.stderr_str = parsed["stderr"].asString();
+                        }
+                    }
+                    else
+                    {
+                        it->second.verdict_code = -2;
+                        it->second.reason = "判题结果解析失败";
+                    }
+                }
+            });
+
+            Json::Value rsp(Json::objectValue);
+            rsp["submission_id"] = sid;
+            if (!enqueued)
+            {
+                std::unique_lock<std::mutex> lock(_submissions_mutex);
+                auto it = _submissions.find(sid);
+                if (it != _submissions.end())
+                {
+                    it->second.state = "Finished";
+                    it->second.verdict_code = -6;
+                    it->second.reason = "异步判题队列已满，请稍后重试";
+                }
+                rsp["state"] = "Finished";
+                rsp["status"] = -6;
+                rsp["reason"] = "异步判题队列已满，请稍后重试";
+                rpc::JsonUtil::serialize(rsp, *out_json);
+                return false;
+            }
+
+            rsp["state"] = "Pending";
+            rpc::JsonUtil::serialize(rsp, *out_json);
+            return true;
+        }
+
+        // 查询单条异步提交的状态与判题结果
+        bool GetSubmission(const std::string &sid, std::string *out_json)
+        {
+            std::unique_lock<std::mutex> lock(_submissions_mutex);
+            auto it = _submissions.find(sid);
+            Json::Value rsp(Json::objectValue);
+            if (it == _submissions.end())
+            {
+                rsp["found"] = false;
+                rsp["reason"] = "submission not found";
+                rpc::JsonUtil::serialize(rsp, *out_json);
+                return false;
+            }
+            const auto &r = it->second;
+            rsp["found"] = true;
+            rsp["submission_id"] = r.submission_id;
+            rsp["problem_id"] = r.problem_id;
+            rsp["state"] = r.state;
+            rsp["status"] = r.verdict_code;
+            rsp["reason"] = r.reason;
+            rsp["stdout"] = r.stdout_str;
+            rsp["stderr"] = r.stderr_str;
+            rsp["elapsed_ms"] = static_cast<Json::Int64>(r.elapsed_ms);
+            rsp["created_at_ms"] = static_cast<Json::Int64>(r.created_at_ms);
+            rpc::JsonUtil::serialize(rsp, *out_json);
+            return true;
+        }
+
+        // 获取最近的判题提交历史（按时间倒序）
+        void ListSubmissions(std::string *out_json, size_t limit = 30)
+        {
+            std::unique_lock<std::mutex> lock(_submissions_mutex);
+            Json::Value root(Json::objectValue);
+            Json::Value items(Json::arrayValue);
+            size_t count = 0;
+            for (const auto &sid : _submission_order)
+            {
+                if (count >= limit)
+                {
+                    break;
+                }
+                auto it = _submissions.find(sid);
+                if (it == _submissions.end())
+                {
+                    continue;
+                }
+                const auto &r = it->second;
+                Json::Value j(Json::objectValue);
+                j["submission_id"] = r.submission_id;
+                j["problem_id"] = r.problem_id;
+                j["state"] = r.state;
+                j["status"] = r.verdict_code;
+                j["reason"] = r.reason;
+                j["elapsed_ms"] = static_cast<Json::Int64>(r.elapsed_ms);
+                j["created_at_ms"] = static_cast<Json::Int64>(r.created_at_ms);
+                items.append(j);
+                ++count;
+            }
+            root["submissions"] = items;
+            rpc::JsonUtil::serialize(root, *out_json);
+        }
+
     private:
         void initConfigHotReload(const std::string &broker_ip, int broker_port)
         {
@@ -194,11 +370,17 @@ namespace ns_control
         }
 
     private:
+        static constexpr size_t kMaxSubmissionHistory = 200;
         Model _model;
         View _view;
         rpc::client::RpcClient _judge_client;
         rpc::client::TopicClient::ptr _topic_client;
         std::atomic<bool> _maintenance_mode;
         std::atomic<int> _judge_timeout_ms;
+        std::mutex _submissions_mutex;
+        std::unordered_map<std::string, SubmissionRecord> _submissions;
+        std::deque<std::string> _submission_order;
+        // 声明在最后，确保析构时先排空停止异步判题线程，再释放 _submissions 与 _judge_client
+        rpc::ThreadPool _async_judge_pool;
     };
 } // namespace ns_control
