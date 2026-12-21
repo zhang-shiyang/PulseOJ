@@ -2,34 +2,26 @@
 #include "header.cpp"
 #endif
 
-void Test1()
-{
-    // 通过定义临时对象，来完成方法的调用
-    bool ret = Solution().isPalindrome(121);
-    if(ret){
-        std::cout << "通过用例1, 测试121通过 ... OK!" << std::endl;
+int main() {
+    bool ok = true;
+    if (!Solution().isPalindrome(121)) {
+        cout << "未通过用例 1: x = 121 (期望 true)" << endl;
+        ok = false;
     }
-    else{
-        std::cout << "没有通过用例1, 测试的值是: 121"  << std::endl;
+    if (Solution().isPalindrome(-121)) {
+        cout << "未通过用例 2: x = -121 (期望 false)" << endl;
+        ok = false;
     }
-}
-
-void Test2()
-{
-    // 通过定义临时对象，来完成方法的调用
-    bool ret = Solution().isPalindrome(-10);
-    if(!ret){
-        std::cout << "通过用例2, 测试-10通过 ... OK!" << std::endl;
+    if (Solution().isPalindrome(10)) {
+        cout << "未通过用例 3: x = 10 (期望 false)" << endl;
+        ok = false;
     }
-    else{
-        std::cout << "没有通过用例2, 测试的值是: -10"  << std::endl;
+    if (!Solution().isPalindrome(0)) {
+        cout << "未通过用例 4: x = 0 (期望 true)" << endl;
+        ok = false;
     }
-}
-
-int main()
-{
-    Test1();
-    Test2();
-
+    if (ok) {
+        cout << "通过全部测试用例!" << endl;
+    }
     return 0;
 }

@@ -108,6 +108,9 @@ int main()
         CHECK(list_html.find("判断回文数") != std::string::npos);
         CHECK(list_html.find("两数之和") != std::string::npos);
         CHECK(list_html.find("爬楼梯") != std::string::npos);
+        CHECK(list_html.find("LRU缓存") != std::string::npos);
+        CHECK(list_html.find("接雨水") != std::string::npos);
+        CHECK(list_html.find("合并K个升序链表") != std::string::npos);
         CHECK(ctrl.Question("3", &one_html));
         CHECK(one_html.find("climbStairs") != std::string::npos);
         std::cout << "  PASSED" << std::endl;
