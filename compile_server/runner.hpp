@@ -140,10 +140,11 @@ namespace ns_runner
             return true;
         }
 
-        // 运行可执行程序, 返回状态码
-        static int Run(const std::string &file_name, int cpu_limit, int mem_limit)
+        // 运行可执行程序或解释器脚本, 返回状态码
+        static int Run(const std::string &file_name, int cpu_limit, int mem_limit, const std::string &lang = "cpp")
         {
             std::string _execute = PathUtil::Exe(file_name);
+            std::string _src = PathUtil::Src(file_name, lang);
             std::string _stdin = PathUtil::Stdin(file_name);
             std::string _stdout = PathUtil::Stdout(file_name);
             std::string _stderr = PathUtil::Stderr(file_name);
@@ -178,12 +179,20 @@ namespace ns_runner
                 close(_stdout_fd);
                 close(_stderr_fd);
 
-                SetProcLimit(cpu_limit, mem_limit);
+                int eff_mem = (lang == "python" && mem_limit < 262144) ? 262144 : mem_limit;
+                SetProcLimit(cpu_limit, eff_mem);
                 if (!InstallSeccompSandbox())
                 {
                     _exit(126);
                 }
-                execl(_execute.c_str(), _execute.c_str(), nullptr);
+                if (lang == "python")
+                {
+                    execlp("python3", "python3", "-I", "-B", _src.c_str(), nullptr);
+                }
+                else
+                {
+                    execl(_execute.c_str(), _execute.c_str(), nullptr);
+                }
 
                 _exit(1);
             }

@@ -7,6 +7,7 @@
   <style>
     :root {
       --bg: #0f1014;
+      --nav-bg: rgba(26, 27, 31, 0.92);
       --surface: #1a1b1f;
       --surface-2: #22242a;
       --surface-hover: #2a2d35;
@@ -15,6 +16,9 @@
       --text: #eff1f6;
       --text-2: #9ca3af;
       --text-3: #6b7280;
+      --row-alt: rgba(255, 255, 255, 0.015);
+      --ring-track: rgba(255, 255, 255, 0.08);
+      --shadow: rgba(0, 0, 0, 0.35);
       --brand: #ffa116;
       --green: #2cbb5d;
       --easy: #00b8a3;
@@ -24,6 +28,95 @@
       --mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     }
+    html[data-theme="light"] {
+      --bg: #f5f7fa;
+      --nav-bg: rgba(255, 255, 255, 0.92);
+      --surface: #ffffff;
+      --surface-2: #eef2f7;
+      --surface-hover: #e5ebf3;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --text: #18202c;
+      --text-2: #4b5563;
+      --text-3: #6b7280;
+      --row-alt: rgba(15, 23, 42, 0.02);
+      --ring-track: rgba(15, 23, 42, 0.09);
+      --shadow: rgba(15, 23, 42, 0.10);
+      --brand: #e68a00;
+      --green: #16a34a;
+      --easy: #0d9488;
+      --medium: #d97706;
+      --hard: #e11d48;
+      --blue: #0284c7;
+    }
+    html[data-theme="sepia"] {
+      --bg: #f3ede0;
+      --nav-bg: rgba(250, 245, 235, 0.94);
+      --surface: #fbf8f1;
+      --surface-2: #efe7d6;
+      --surface-hover: #e6dcc6;
+      --border: rgba(92, 72, 46, 0.12);
+      --border-strong: rgba(92, 72, 46, 0.22);
+      --text: #342b22;
+      --text-2: #625444;
+      --text-3: #857562;
+      --row-alt: rgba(92, 72, 46, 0.025);
+      --ring-track: rgba(92, 72, 46, 0.12);
+      --shadow: rgba(74, 56, 32, 0.10);
+      --brand: #d97706;
+      --green: #15803d;
+      --easy: #0f766e;
+      --medium: #b45309;
+      --hard: #be123c;
+      --blue: #0369a1;
+    }
+    html[data-theme="ocean"] {
+      --bg: #0b1220;
+      --nav-bg: rgba(19, 29, 49, 0.92);
+      --surface: #131d31;
+      --surface-2: #1a2740;
+      --surface-hover: #223354;
+      --border: rgba(148, 163, 184, 0.12);
+      --border-strong: rgba(148, 163, 184, 0.22);
+      --text: #e2e8f0;
+      --text-2: #94a3b8;
+      --text-3: #64748b;
+      --row-alt: rgba(148, 163, 184, 0.025);
+      --ring-track: rgba(148, 163, 184, 0.14);
+      --shadow: rgba(2, 6, 23, 0.55);
+      --brand: #38bdf8;
+      --green: #34d399;
+      --easy: #2dd4bf;
+      --medium: #fbbf24;
+      --hard: #fb7185;
+      --blue: #60a5fa;
+    }
+    .nav-right { display: flex; align-items: center; gap: 10px; }
+    .theme-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .theme-btn:hover { color: var(--text); background: var(--surface-hover); }
+    .theme-btn.active { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px var(--shadow); }
+    .swatch { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.35); flex-shrink: 0; }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -41,7 +134,7 @@
       top: 0;
       z-index: 50;
       height: 54px;
-      background: rgba(26, 27, 31, 0.92);
+      background: var(--nav-bg);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       display: flex;
@@ -222,7 +315,7 @@
       transition: background .12s;
     }
     table.problems tbody tr:nth-child(even) {
-      background: rgba(255, 255, 255, 0.015);
+      background: var(--row-alt);
     }
     table.problems tbody tr:last-child { border-bottom: none; }
     table.problems tbody tr:hover { background: var(--surface-hover); }
@@ -381,9 +474,17 @@
           <a href="http://localhost:8085" target="_blank" class="nav-link">PulseConfig 运维台</a>
         </nav>
       </div>
-      <div class="status-pill">
-        <span class="dot" id="healthDot"></span>
-        <span id="healthText">集群检测中...</span>
+      <div class="nav-right">
+        <div class="theme-switcher" id="themeSwitcher" title="切换页面配色主题">
+          <button class="theme-btn" data-theme="dark"><span class="swatch" style="background:#0f1014"></span>深黑</button>
+          <button class="theme-btn" data-theme="light"><span class="swatch" style="background:#ffffff"></span>浅白</button>
+          <button class="theme-btn" data-theme="sepia"><span class="swatch" style="background:#f3ede0"></span>暖纸</button>
+          <button class="theme-btn" data-theme="ocean"><span class="swatch" style="background:#131d31"></span>深海</button>
+        </div>
+        <div class="status-pill">
+          <span class="dot" id="healthDot"></span>
+          <span id="healthText">集群检测中...</span>
+        </div>
       </div>
     </div>
   </header>
@@ -449,7 +550,7 @@
         <div class="progress-wrap">
           <div class="ring-box">
             <svg width="84" height="84" viewBox="0 0 84 84">
-              <circle cx="42" cy="42" r="35" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7"></circle>
+              <circle cx="42" cy="42" r="35" fill="none" stroke="var(--ring-track)" stroke-width="7"></circle>
               <circle id="ringArc" cx="42" cy="42" r="35" fill="none" stroke="#2cbb5d" stroke-width="7"
                       stroke-linecap="round" stroke-dasharray="219.91" stroke-dashoffset="219.91"></circle>
             </svg>
@@ -487,6 +588,23 @@
   </main>
 
   <script>
+    (function initTheme() {
+      const saved = localStorage.getItem('pulseoj_theme') || 'dark';
+      document.documentElement.dataset.theme = saved;
+      function syncBtns(t) {
+        document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === t));
+      }
+      syncBtns(saved);
+      document.querySelectorAll('.theme-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const t = b.dataset.theme;
+          document.documentElement.dataset.theme = t;
+          localStorage.setItem('pulseoj_theme', t);
+          syncBtns(t);
+        });
+      });
+    })();
+
     const rows = Array.from(document.querySelectorAll('.prob-row'));
     const solvedSet = new Set(JSON.parse(localStorage.getItem('pulseoj_solved') || '[]'));
     let activeDiff = 'all';

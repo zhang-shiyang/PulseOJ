@@ -52,9 +52,11 @@ namespace UtilModule
             return path_name;
         }
 
-        // 源文件
-        static std::string Src(const std::string &file_name)
+        // 源文件（支持 cpp / c / python）
+        static std::string Src(const std::string &file_name, const std::string &lang = "cpp")
         {
+            if (lang == "python") return AddSuffix(file_name, ".py");
+            if (lang == "c") return AddSuffix(file_name, ".c");
             return AddSuffix(file_name, ".cpp");
         }
 

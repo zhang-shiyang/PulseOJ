@@ -74,6 +74,8 @@ namespace ns_view
             replaceAll(tpl, "{{mem_limit_mb}}", std::to_string((q.mem_limit + 512) / 1024));
             replaceAll(tpl, "{{desc}}", escapeHtml(q.desc));
             replaceAll(tpl, "{{pre_code}}", escapeHtml(q.header));
+            replaceAll(tpl, "{{pre_code_py}}", escapeHtml(q.header_py));
+            replaceAll(tpl, "{{pre_code_c}}", escapeHtml(q.header_c));
             *html = tpl;
         }
 

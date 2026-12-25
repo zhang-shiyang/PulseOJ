@@ -22,9 +22,10 @@ namespace ns_compile_and_run
     {
     public:
         // 清理本次请求产生的所有临时文件
-        static void RemoveTempFile(const std::string &file_name)
+        static void RemoveTempFile(const std::string &file_name, const std::string &lang = "cpp")
         {
-            unlink(PathUtil::Src(file_name).c_str());
+            if (file_name.empty()) return;
+            unlink(PathUtil::Src(file_name, lang).c_str());
             unlink(PathUtil::Exe(file_name).c_str());
             unlink(PathUtil::CompileError(file_name).c_str());
             unlink(PathUtil::Stdin(file_name).c_str());
@@ -123,6 +124,16 @@ namespace ns_compile_and_run
 
             std::string code = in_value["code"].isString() ? in_value["code"].asString() : "";
             std::string input = in_value["input"].isString() ? in_value["input"].asString() : "";
+            std::string lang = in_value["language"].isString() ? in_value["language"].asString() : "cpp";
+            if (lang != "cpp" && lang != "c" && lang != "python")
+            {
+                Json::Value err;
+                err["status"] = -1;
+                err["reason"] = "不支持的编程语言: " + lang;
+                Json::FastWriter fw;
+                *out_json = fw.write(err);
+                return;
+            }
             int cpu_limit = in_value["cpu_limit"].isIntegral() ? in_value["cpu_limit"].asInt() : 2;
             int mem_limit = in_value["mem_limit"].isIntegral() ? in_value["mem_limit"].asInt() : 65536;
             cpu_limit = std::max(1, std::min(cpu_limit, 10));
@@ -144,8 +155,8 @@ namespace ns_compile_and_run
                 status_code = -8;
                 goto END;
             }
-            // 前置拦截绝对路径 #include
-            if (HasForbiddenInclude(code))
+            // 前置拦截绝对路径 #include（仅 C/C++）
+            if ((lang == "cpp" || lang == "c") && HasForbiddenInclude(code))
             {
                 status_code = -7;
                 goto END;
@@ -158,22 +169,22 @@ namespace ns_compile_and_run
             file_name = FileUtil::UniqFileName();
 
             // 写入源文件与标准输入文件
-            if (!FileUtil::WriteFile(PathUtil::Src(file_name), code) ||
+            if (!FileUtil::WriteFile(PathUtil::Src(file_name, lang), code) ||
                 !FileUtil::WriteFile(PathUtil::Stdin(file_name), input))
             {
                 status_code = -2;
                 goto END;
             }
 
-            // 编译
-            if (!Compiler::Compile(file_name))
+            // 编译 / 语法预检
+            if (!Compiler::Compile(file_name, lang))
             {
                 status_code = -3;
                 goto END;
             }
 
             // 运行
-            run_result = Runner::Run(file_name, cpu_limit, mem_limit);
+            run_result = Runner::Run(file_name, cpu_limit, mem_limit, lang);
             if (run_result < 0)
                 status_code = -2;
             else if (run_result > 0)
@@ -183,8 +194,9 @@ namespace ns_compile_and_run
 
 
         END:
-            out_value["status"] = status_code;                        
-            out_value["reason"] = CodeToDesc(status_code, file_name); 
+            out_value["status"] = status_code;
+            out_value["reason"] = CodeToDesc(status_code, file_name);
+            out_value["language"] = lang;
 
             // 运行成功, 有界读取输出（防止大输出撞爆 PulseRPC 1MB 帧上限）
             if (status_code == 0)
@@ -203,7 +215,7 @@ namespace ns_compile_and_run
             *out_json = writer.write(out_value);
 
             // 清理临时文件
-            RemoveTempFile(file_name);
+            RemoveTempFile(file_name, lang);
         }
     };
 }

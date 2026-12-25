@@ -18,6 +18,9 @@
       --text: #eff1f6;
       --text-2: #9ca3af;
       --text-3: #6b7280;
+      --prose: #d6dae3;
+      --console-bg: #121317;
+      --shadow: rgba(0, 0, 0, 0.5);
       --brand: #ffa116;
       --green: #2cbb5d;
       --green-hover: #35d16a;
@@ -28,6 +31,108 @@
       --mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     }
+    html[data-theme="light"] {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-2: #f4f6f9;
+      --surface-hover: #e5ebf3;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text: #18202c;
+      --text-2: #4b5563;
+      --text-3: #6b7280;
+      --prose: #263140;
+      --console-bg: #f8fafc;
+      --shadow: rgba(15, 23, 42, 0.14);
+      --brand: #e68a00;
+      --green: #16a34a;
+      --green-hover: #15803d;
+      --easy: #0d9488;
+      --medium: #d97706;
+      --hard: #e11d48;
+      --blue: #0284c7;
+    }
+    html[data-theme="sepia"] {
+      --bg: #ebe3d3;
+      --surface: #fbf8f1;
+      --surface-2: #f1e9d8;
+      --surface-hover: #e6dcc6;
+      --border: rgba(92, 72, 46, 0.14);
+      --border-strong: rgba(92, 72, 46, 0.24);
+      --text: #342b22;
+      --text-2: #625444;
+      --text-3: #857562;
+      --prose: #3f3428;
+      --console-bg: #f5efe2;
+      --shadow: rgba(74, 56, 32, 0.14);
+      --brand: #d97706;
+      --green: #15803d;
+      --green-hover: #166534;
+      --easy: #0f766e;
+      --medium: #b45309;
+      --hard: #be123c;
+      --blue: #0369a1;
+    }
+    html[data-theme="ocean"] {
+      --bg: #0b1220;
+      --surface: #131d31;
+      --surface-2: #1a2740;
+      --surface-hover: #223354;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.24);
+      --text: #e2e8f0;
+      --text-2: #94a3b8;
+      --text-3: #64748b;
+      --prose: #cbd5e1;
+      --console-bg: #0e1626;
+      --shadow: rgba(2, 6, 23, 0.55);
+      --brand: #38bdf8;
+      --green: #34d399;
+      --green-hover: #10b981;
+      --easy: #2dd4bf;
+      --medium: #fbbf24;
+      --hard: #fb7185;
+      --blue: #60a5fa;
+    }
+    .theme-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .theme-btn:hover { color: var(--text); background: var(--surface-hover); }
+    .theme-btn.active { background: var(--surface-2); color: var(--text); font-weight: 600; }
+    .swatch { width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.4); flex-shrink: 0; }
+    .lang-select {
+      height: 26px;
+      padding: 0 24px 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-family: var(--mono);
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+    .lang-select:focus { border-color: var(--brand); }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -312,7 +417,7 @@
     .desc-prose {
       font-size: 14px;
       line-height: 1.8;
-      color: #d6dae3;
+      color: var(--prose);
     }
     .desc-prose p { margin-bottom: 12px; }
     .example-card {
@@ -380,11 +485,13 @@
       width: 100%;
       font-family: var(--mono);
     }
-    /* Seamless Ace Dark Integration */
-    .ace_editor { background-color: #1a1b1f !important; }
-    .ace_gutter { background: #16171b !important; color: #5c6370 !important; border-right: 1px solid rgba(255,255,255,0.05); }
-    .ace_gutter-active-line { background-color: #24262d !important; color: #eff1f6 !important; }
-    .ace_active-line { background: rgba(255,255,255,0.03) !important; }
+    /* Seamless Ace Theme Integration (Dark only; Light/Sepia/Ocean use native Ace palettes) */
+    html[data-theme="dark"] .ace_editor { background-color: #1a1b1f !important; }
+    html[data-theme="dark"] .ace_gutter { background: #16171b !important; color: #5c6370 !important; border-right: 1px solid rgba(255,255,255,0.05); }
+    html[data-theme="dark"] .ace_gutter-active-line { background-color: #24262d !important; color: #eff1f6 !important; }
+    html[data-theme="dark"] .ace_active-line { background: rgba(255,255,255,0.03) !important; }
+    html[data-theme="ocean"] .ace_editor { background-color: #131d31 !important; }
+    html[data-theme="ocean"] .ace_gutter { background: #0f172a !important; }
 
     /* Console / Result Pane */
     .console-pane { height: 245px; flex-shrink: 0; }
@@ -430,7 +537,7 @@
       margin: 8px 0 5px;
     }
     .out-pre {
-      background: #121317;
+      background: var(--console-bg);
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 10px 12px;
@@ -445,7 +552,7 @@
       width: 100%;
       height: 100%;
       min-height: 120px;
-      background: #121317;
+      background: var(--console-bg);
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 10px 12px;
@@ -530,6 +637,12 @@
       </div>
 
       <div class="tb-right">
+        <div class="theme-switcher" id="themeSwitcher" title="切换整体页面与编辑器配色">
+          <button class="theme-btn" data-theme="dark"><span class="swatch" style="background:#0f1014"></span>深黑</button>
+          <button class="theme-btn" data-theme="light"><span class="swatch" style="background:#ffffff"></span>浅白</button>
+          <button class="theme-btn" data-theme="sepia"><span class="swatch" style="background:#f3ede0"></span>暖纸</button>
+          <button class="theme-btn" data-theme="ocean"><span class="swatch" style="background:#131d31"></span>深海</button>
+        </div>
         <a href="http://localhost:8085" target="_blank" class="tb-btn" title="在 PulseConfig 控制台动态切换维护模式">
           <span class="status-dot" id="healthDot"></span>
           <span id="healthLabel">PulseConfig</span>
@@ -572,7 +685,11 @@
         <section class="pane editor-pane">
           <div class="pane-header">
             <div style="display:flex;align-items:center;gap:8px;">
-              <span class="lang-pill">C++ 11 (g++)</span>
+              <select id="langSelect" class="lang-select" title="切换编程语言">
+                <option value="cpp">C++ 17 (g++)</option>
+                <option value="python">Python 3</option>
+                <option value="c">C 11 (gcc)</option>
+              </select>
               <span style="font-size:11px;color:var(--text-3);">Ctrl + Enter 提交</span>
             </div>
             <div class="editor-tools">
@@ -582,6 +699,8 @@
             </div>
           </div>
           <textarea id="pre_code_raw" style="display:none;">{{pre_code}}</textarea>
+          <textarea id="pre_code_py_raw" style="display:none;">{{pre_code_py}}</textarea>
+          <textarea id="pre_code_c_raw" style="display:none;">{{pre_code_c}}</textarea>
           <div id="code"></div>
         </section>
 
@@ -615,13 +734,31 @@
 
   <script>
     const problemNum = document.getElementById('number').textContent.trim();
-    const initialCode = document.getElementById('pre_code_raw').value;
-    let currentFontSize = 15;
+    const TEMPLATES = {
+      cpp: document.getElementById('pre_code_raw').value,
+      python: document.getElementById('pre_code_py_raw').value,
+      c: document.getElementById('pre_code_c_raw').value
+    };
+    const ACE_MODES = {
+      cpp: 'ace/mode/c_cpp',
+      python: 'ace/mode/python',
+      c: 'ace/mode/c_cpp'
+    };
+    const ACE_THEMES = {
+      dark: 'ace/theme/tomorrow_night',
+      light: 'ace/theme/chrome',
+      sepia: 'ace/theme/solarized_light',
+      ocean: 'ace/theme/nord_dark'
+    };
+    const LANG_LABELS = { cpp: 'C++17', python: 'Python 3', c: 'C11' };
 
-    // 1. Initialize Ace Editor
+    let currentFontSize = 15;
+    let currentLang = localStorage.getItem('pulseoj_lang') || 'cpp';
+    if (!TEMPLATES[currentLang]) currentLang = 'cpp';
+    document.getElementById('langSelect').value = currentLang;
+
+    // 1. Initialize Ace Editor + Theme Sync
     const editor = ace.edit('code');
-    editor.setTheme('ace/theme/tomorrow_night');
-    editor.session.setMode('ace/mode/c_cpp');
     editor.setFontSize(currentFontSize);
     editor.getSession().setTabSize(4);
     editor.setShowPrintMargin(false);
@@ -632,7 +769,36 @@
       enableLiveAutocompletion: true,
       fontFamily: '"JetBrains Mono", "Fira Code", Consolas, monospace'
     });
-    editor.setValue(initialCode, 1);
+
+    function applyTheme(t) {
+      const theme = ACE_THEMES[t] ? t : 'dark';
+      document.documentElement.dataset.theme = theme;
+      localStorage.setItem('pulseoj_theme', theme);
+      editor.setTheme(ACE_THEMES[theme]);
+      document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
+    }
+    applyTheme(localStorage.getItem('pulseoj_theme') || 'dark');
+    document.querySelectorAll('.theme-btn').forEach(b => {
+      b.addEventListener('click', () => applyTheme(b.dataset.theme));
+    });
+
+    function draftKey(lang) { return 'pulseoj_draft_' + problemNum + '_' + lang; }
+    function loadLanguage(lang, silent) {
+      currentLang = lang;
+      localStorage.setItem('pulseoj_lang', lang);
+      editor.session.setMode(ACE_MODES[lang] || 'ace/mode/c_cpp');
+      const saved = localStorage.getItem(draftKey(lang));
+      editor.setValue(saved !== null ? saved : (TEMPLATES[lang] || ''), 1);
+      if (!silent) showToast('已切换为 ' + (LANG_LABELS[lang] || lang));
+    }
+    loadLanguage(currentLang, true);
+
+    editor.session.on('change', () => {
+      localStorage.setItem(draftKey(currentLang), editor.getValue());
+    });
+    document.getElementById('langSelect').addEventListener('change', (e) => {
+      loadLanguage(e.target.value, false);
+    });
 
     editor.commands.addCommand({
       name: 'submitCode',
@@ -687,8 +853,9 @@
     }
 
     function resetCode() {
-      editor.setValue(initialCode, 1);
-      showToast('已重置为初始代码模板');
+      localStorage.removeItem(draftKey(currentLang));
+      editor.setValue(TEMPLATES[currentLang] || '', 1);
+      showToast('已重置为 ' + (LANG_LABELS[currentLang] || currentLang) + ' 初始模板');
     }
 
     function switchLeftTab(tab) {
@@ -717,14 +884,28 @@
 
     function fillDemo(type) {
       sandboxMenu.classList.remove('open');
+      if (currentLang === 'python') {
+        const pySnippets = {
+          fork: 'import os\nos.fork()  # 将被内核 seccomp-BPF 当场以 SIGSYS 强杀\n' + TEMPLATES.python,
+          socket: 'import socket\nsocket.socket(socket.AF_INET, socket.SOCK_STREAM)  # 将被 SIGSYS 强杀\n' + TEMPLATES.python,
+          include: '# #include 拦截仅针对 C/C++，自动为你演示 Python 沙箱 os.unlink 拦截\nimport os\nos.unlink("/tmp/test")\n' + TEMPLATES.python,
+          sleep: 'import time\ntime.sleep(20)  # 触发墙钟真实时间超时 (TLE)\n' + TEMPLATES.python
+        };
+        if (pySnippets[type]) {
+          editor.setValue(pySnippets[type], 1);
+          showToast('已填入 Python 沙箱演示代码，点击「提交运行」查看拦截效果');
+        }
+        return;
+      }
+      const base = TEMPLATES[currentLang] || TEMPLATES.cpp;
       const snippets = {
-        fork: '#include <iostream>\n#include <unistd.h>\nusing namespace std;\n\n// 测试 seccomp-BPF 沙箱拦截 fork() 炸弹\n' +
-              initialCode.replace(/\{[\s\S]*\}/, '{\n        fork(); // 将被内核 seccomp-BPF 当场以 SIGSYS 强杀\n        return {};\n    }\n};'),
-        socket: '#include <iostream>\n#include <sys/socket.h>\nusing namespace std;\n\n// 测试 seccomp-BPF 沙箱拦截网络访问\n' +
-              initialCode.replace(/\{[\s\S]*\}/, '{\n        socket(AF_INET, SOCK_STREAM, 0); // 将被 SIGSYS 强杀\n        return {};\n    }\n};'),
-        include: '#include "/etc/passwd"\n' + initialCode,
-        sleep: '#include <iostream>\n#include <unistd.h>\nusing namespace std;\n\n// 测试 sleep(20) 零 CPU 休眠触发墙钟超时强杀\n' +
-              initialCode.replace(/\{[\s\S]*\}/, '{\n        sleep(20); // 触发墙钟真实时间超时 (TLE)\n        return {};\n    }\n};')
+        fork: '#include <unistd.h>\n// 测试 seccomp-BPF 沙箱拦截 fork() 炸弹\n' +
+              base.replace(/\{([\s\S]*)\}/, '{\n    fork(); // 将被内核 seccomp-BPF 当场以 SIGSYS 强杀\n    return 0;\n}'),
+        socket: '#include <sys/socket.h>\n// 测试 seccomp-BPF 沙箱拦截网络访问\n' +
+              base.replace(/\{([\s\S]*)\}/, '{\n    socket(AF_INET, SOCK_STREAM, 0); // 将被 SIGSYS 强杀\n    return 0;\n}'),
+        include: '#include "/etc/passwd"\n' + base,
+        sleep: '#include <unistd.h>\n// 测试 sleep(20) 零 CPU 休眠触发墙钟超时强杀\n' +
+              base.replace(/\{([\s\S]*)\}/, '{\n    sleep(20); // 触发墙钟真实时间超时 (TLE)\n    return 0;\n}')
       };
       if (snippets[type]) {
         editor.setValue(snippets[type], 1);
@@ -788,6 +969,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json;charset=utf-8' },
           body: JSON.stringify({
+            language: currentLang,
             code: editor.getValue(),
             input: document.getElementById('stdinInput').value
           })
@@ -900,7 +1082,7 @@
           return `<div class="hist-item">
             <div>
               <div class="hist-verdict ${cls}">${esc(txt)}</div>
-              <div style="font-size:11px;color:var(--text-3);font-family:var(--mono);margin-top:3px;">ID: ${esc(it.submission_id.slice(0, 12))}</div>
+              <div style="font-size:11px;color:var(--text-3);font-family:var(--mono);margin-top:3px;">${esc(LANG_LABELS[it.language] || 'C++17')} · ID: ${esc(it.submission_id.slice(0, 12))}</div>
             </div>
             <div style="font-family:var(--mono);color:var(--text-2);">${it.state === 'Finished' ? it.elapsed_ms + ' ms' : '...'}</div>
           </div>`;

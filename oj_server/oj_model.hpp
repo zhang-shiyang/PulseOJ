@@ -25,9 +25,13 @@ namespace ns_model
         std::string star;   // 难度
         int cpu_limit;      // CPU时间限制
         int mem_limit;      // 内存限制
-        std::string desc;   // 描述
-        std::string header; // 代码模板
-        std::string tail;   // 测试用例
+        std::string desc;      // 描述
+        std::string header;    // C++ 代码模板
+        std::string tail;      // C++ 测试用例
+        std::string header_py; // Python 3 代码模板
+        std::string tail_py;   // Python 3 测试用例
+        std::string header_c;  // C11 代码模板
+        std::string tail_c;    // C11 测试用例
     };
 
     const std::string questions_list = "./questions/questions.list"; // 题目列表配置文件路径
@@ -81,6 +85,10 @@ namespace ns_model
                 FileUtil::ReadFile(path + "desc.txt", &q.desc, true);
                 FileUtil::ReadFile(path + "header.cpp", &q.header, true);
                 FileUtil::ReadFile(path + "tail.cpp", &q.tail, true);
+                FileUtil::ReadFile(path + "header.py", &q.header_py, true);
+                FileUtil::ReadFile(path + "tail.py", &q.tail_py, true);
+                FileUtil::ReadFile(path + "header.c", &q.header_c, true);
+                FileUtil::ReadFile(path + "tail.c", &q.tail_c, true);
 
                 questions[q.number] = q;
             }

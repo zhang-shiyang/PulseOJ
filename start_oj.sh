@@ -15,10 +15,11 @@ cleanup() {
   echo ""
   echo "Stopping PulseOJ distributed cluster..."
   kill $PID_OJ $PID_W2 $PID_W1 $PID_WEB $PID_CFG $PID_BROKER $PID_REG 2>/dev/null || true
+  pkill -f "registry_server|topic_broker_server|config_server|config_web_gateway|compile_worker|oj_server" 2>/dev/null || true
   wait 2>/dev/null || true
   echo "Stopped."
 }
-trap cleanup INT TERM EXIT
+trap cleanup HUP INT TERM EXIT
 
 pkill -f "registry_server|topic_broker_server|config_server|config_web_gateway|compile_worker|oj_server" 2>/dev/null || true
 sleep 0.2
@@ -33,9 +34,9 @@ sleep 0.4
 PID_CFG=$!
 sleep 0.3
 
-(cd "$ROOT_DIR/compile_server" && "$BUILD_DIR/compile_worker" 9201 127.0.0.1 8080 2 4 >/tmp/pulseoj_w1.log 2>&1) &
+(cd "$ROOT_DIR/compile_server" && exec "$BUILD_DIR/compile_worker" 9201 127.0.0.1 8080 2 4 >/tmp/pulseoj_w1.log 2>&1) &
 PID_W1=$!
-(cd "$ROOT_DIR/compile_server" && "$BUILD_DIR/compile_worker" 9202 127.0.0.1 8080 2 4 >/tmp/pulseoj_w2.log 2>&1) &
+(cd "$ROOT_DIR/compile_server" && exec "$BUILD_DIR/compile_worker" 9202 127.0.0.1 8080 2 4 >/tmp/pulseoj_w2.log 2>&1) &
 PID_W2=$!
 sleep 0.4
 

@@ -7,6 +7,7 @@
   <style>
     :root {
       --bg: #0f1014;
+      --nav-bg: rgba(26, 27, 31, 0.92);
       --surface: #1a1b1f;
       --surface-2: #22242a;
       --surface-hover: #2a2d35;
@@ -15,6 +16,10 @@
       --text: #eff1f6;
       --text-2: #9ca3af;
       --text-3: #6b7280;
+      --code-bg: #1a1b1f;
+      --code-text: #d4d8e2;
+      --shadow: rgba(0, 0, 0, 0.45);
+      --row-hover: rgba(255, 255, 255, 0.02);
       --brand: #ffa116;
       --brand-hover: #ffb443;
       --green: #2cbb5d;
@@ -24,6 +29,97 @@
       --mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     }
+    html[data-theme="light"] {
+      --bg: #f5f7fa;
+      --nav-bg: rgba(255, 255, 255, 0.92);
+      --surface: #ffffff;
+      --surface-2: #eef2f7;
+      --surface-hover: #e5ebf3;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --text: #18202c;
+      --text-2: #4b5563;
+      --text-3: #6b7280;
+      --code-bg: #f8fafc;
+      --code-text: #1e293b;
+      --shadow: rgba(15, 23, 42, 0.10);
+      --row-hover: rgba(15, 23, 42, 0.025);
+      --brand: #e68a00;
+      --brand-hover: #cc7a00;
+      --green: #16a34a;
+      --blue: #0284c7;
+    }
+    html[data-theme="sepia"] {
+      --bg: #f3ede0;
+      --nav-bg: rgba(250, 245, 235, 0.94);
+      --surface: #fbf8f1;
+      --surface-2: #efe7d6;
+      --surface-hover: #e6dcc6;
+      --border: rgba(92, 72, 46, 0.12);
+      --border-strong: rgba(92, 72, 46, 0.22);
+      --text: #342b22;
+      --text-2: #625444;
+      --text-3: #857562;
+      --code-bg: #f6f0e2;
+      --code-text: #3b3228;
+      --shadow: rgba(74, 56, 32, 0.10);
+      --row-hover: rgba(92, 72, 46, 0.03);
+      --brand: #d97706;
+      --brand-hover: #b45309;
+      --green: #15803d;
+      --blue: #0369a1;
+    }
+    html[data-theme="ocean"] {
+      --bg: #0b1220;
+      --nav-bg: rgba(19, 29, 49, 0.92);
+      --surface: #131d31;
+      --surface-2: #1a2740;
+      --surface-hover: #223354;
+      --border: rgba(148, 163, 184, 0.12);
+      --border-strong: rgba(148, 163, 184, 0.22);
+      --text: #e2e8f0;
+      --text-2: #94a3b8;
+      --text-3: #64748b;
+      --code-bg: #0f172a;
+      --code-text: #dbeafe;
+      --shadow: rgba(2, 6, 23, 0.55);
+      --row-hover: rgba(148, 163, 184, 0.04);
+      --brand: #38bdf8;
+      --brand-hover: #7dd3fc;
+      --green: #34d399;
+      --blue: #60a5fa;
+    }
+    html[data-theme="light"] .kw, html[data-theme="sepia"] .kw { color: #9333ea; }
+    html[data-theme="light"] .ty, html[data-theme="sepia"] .ty { color: #b45309; }
+    html[data-theme="light"] .fn, html[data-theme="sepia"] .fn { color: #2563eb; }
+    html[data-theme="light"] .num, html[data-theme="sepia"] .num { color: #c2410c; }
+    html[data-theme="light"] .cm, html[data-theme="sepia"] .cm { color: #64748b; }
+
+    .theme-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .theme-btn:hover { color: var(--text); background: var(--surface-hover); }
+    .theme-btn.active { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px var(--shadow); }
+    .swatch { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.35); flex-shrink: 0; }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -41,7 +137,7 @@
       top: 0;
       z-index: 50;
       height: 54px;
-      background: rgba(26, 27, 31, 0.92);
+      background: var(--nav-bg);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       display: flex;
@@ -184,7 +280,7 @@
       border: 1px solid var(--border-strong);
       border-radius: 12px;
       overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 24px 60px var(--shadow);
     }
     .win-bar {
       height: 38px;
@@ -208,7 +304,8 @@
       font-family: var(--mono);
       font-size: 13px;
       line-height: 1.65;
-      color: #d4d8e2;
+      color: var(--code-text);
+      background: var(--code-bg);
       overflow-x: auto;
     }
     .kw { color: #c678dd; }
@@ -286,7 +383,7 @@
       color: var(--text-2);
     }
     .sub-table tr:last-child td { border-bottom: none; }
-    .sub-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .sub-table tr:hover td { background: var(--row-hover); }
     .pill {
       display: inline-block;
       padding: 2px 8px;
@@ -330,6 +427,12 @@
         </nav>
       </div>
       <div class="nav-right">
+        <div class="theme-switcher" id="themeSwitcher" title="切换页面配色主题">
+          <button class="theme-btn" data-theme="dark"><span class="swatch" style="background:#0f1014"></span>深黑</button>
+          <button class="theme-btn" data-theme="light"><span class="swatch" style="background:#ffffff"></span>浅白</button>
+          <button class="theme-btn" data-theme="sepia"><span class="swatch" style="background:#f3ede0"></span>暖纸</button>
+          <button class="theme-btn" data-theme="ocean"><span class="swatch" style="background:#131d31"></span>深海</button>
+        </div>
         <div class="status-pill" id="healthPill">
           <span class="dot" id="healthDot"></span>
           <span id="healthText">检测集群状态...</span>
@@ -355,7 +458,7 @@
       <div class="preview-win">
         <div class="win-bar">
           <div class="dots"><span></span><span></span><span></span></div>
-          <span>3. climbStairs.cpp — C++11</span>
+          <span>3. climbStairs — C++17 / Python 3 / C11</span>
         </div>
         <pre class="win-code"><span class="kw">class</span> <span class="ty">Solution</span> {
 <span class="kw">public</span>:
@@ -423,6 +526,24 @@
   </footer>
 
   <script>
+    (function initTheme() {
+      const saved = localStorage.getItem('pulseoj_theme') || 'dark';
+      document.documentElement.dataset.theme = saved;
+      function syncBtns(t) {
+        document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === t));
+      }
+      syncBtns(saved);
+      document.querySelectorAll('.theme-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const t = b.dataset.theme;
+          document.documentElement.dataset.theme = t;
+          localStorage.setItem('pulseoj_theme', t);
+          syncBtns(t);
+        });
+      });
+    })();
+
+    const LANG_LABELS = { cpp: 'C++17', python: 'Python 3', c: 'C11' };
     function esc(s) {
       return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     }
@@ -464,7 +585,7 @@
           }
           return `<tr>
             <td style="font-family:var(--mono);color:var(--text);">${esc(it.submission_id.slice(0, 8))}</td>
-            <td><a href="/question/${esc(it.problem_id)}" style="color:var(--blue);">#${esc(it.problem_id)}</a></td>
+            <td><a href="/question/${esc(it.problem_id)}" style="color:var(--blue);">#${esc(it.problem_id)}</a> <span style="font-size:11px;color:var(--text-3);font-family:var(--mono);">${esc(LANG_LABELS[it.language] || 'C++17')}</span></td>
             <td><span class="pill ${cls}">${esc(label)}</span></td>
             <td style="font-family:var(--mono);">${it.state === 'Finished' ? (it.elapsed_ms + ' ms') : '-'}</td>
           </tr>`;

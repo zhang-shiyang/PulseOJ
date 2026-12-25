@@ -33,6 +33,7 @@ namespace ns_control
     {
         std::string submission_id;
         std::string problem_id;
+        std::string language = "cpp";
         std::string state; // "Pending" | "Judging" | "Finished"
         int verdict_code = 0;
         std::string reason;
@@ -146,6 +147,15 @@ namespace ns_control
             }
             std::string code = in_value["code"].asString();
             std::string input = in_value["input"].isString() ? in_value["input"].asString() : "";
+            std::string lang = in_value["language"].isString() ? in_value["language"].asString() : "cpp";
+            if (lang != "cpp" && lang != "python" && lang != "c")
+            {
+                Json::Value err;
+                err["status"] = -1;
+                err["reason"] = "不支持的编程语言: " + lang;
+                rpc::JsonUtil::serialize(err, *out_json);
+                return;
+            }
             if (code.size() > 65536 || input.size() > 65536)
             {
                 Json::Value err;
@@ -154,9 +164,19 @@ namespace ns_control
                 rpc::JsonUtil::serialize(err, *out_json);
                 return;
             }
+            const std::string &tail = (lang == "python") ? q.tail_py : (lang == "c" ? q.tail_c : q.tail);
+            if (tail.empty())
+            {
+                Json::Value err;
+                err["status"] = -1;
+                err["reason"] = "该题目暂未配置 " + lang + " 测试用例";
+                rpc::JsonUtil::serialize(err, *out_json);
+                return;
+            }
             Json::Value compile_value;
             compile_value["input"] = input;
-            compile_value["code"] = code + "\n" + q.tail;
+            compile_value["language"] = lang;
+            compile_value["code"] = code + "\n" + tail;
             compile_value["cpu_limit"] = q.cpu_limit;
             compile_value["mem_limit"] = q.mem_limit;
 
@@ -187,11 +207,22 @@ namespace ns_control
                                  std::chrono::system_clock::now().time_since_epoch())
                                  .count();
 
+            std::string req_lang = "cpp";
+            {
+                Json::Value parsed_req;
+                if (rpc::JsonUtil::unserialize(in_json, parsed_req) && parsed_req.isObject() &&
+                    parsed_req["language"].isString())
+                {
+                    req_lang = parsed_req["language"].asString();
+                }
+            }
+
             {
                 std::unique_lock<std::mutex> lock(_submissions_mutex);
                 SubmissionRecord rec;
                 rec.submission_id = sid;
                 rec.problem_id = number;
+                rec.language = req_lang;
                 rec.state = "Pending";
                 rec.created_at_ms = now_ms;
                 _submissions[sid] = rec;
@@ -291,6 +322,7 @@ namespace ns_control
             rsp["found"] = true;
             rsp["submission_id"] = r.submission_id;
             rsp["problem_id"] = r.problem_id;
+            rsp["language"] = r.language;
             rsp["state"] = r.state;
             rsp["status"] = r.verdict_code;
             rsp["reason"] = r.reason;
@@ -324,6 +356,7 @@ namespace ns_control
                 Json::Value j(Json::objectValue);
                 j["submission_id"] = r.submission_id;
                 j["problem_id"] = r.problem_id;
+                j["language"] = r.language;
                 j["state"] = r.state;
                 j["status"] = r.verdict_code;
                 j["reason"] = r.reason;

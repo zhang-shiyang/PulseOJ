@@ -25,12 +25,12 @@ namespace ns_compiler
         Compiler() = default;
         ~Compiler() = default;
 
-        // 编译源文件, 生成可执行程序
-        static bool Compile(const std::string &file_name, int wall_timeout_ms = 12000)
+        // 编译源文件（C++/C 生成可执行程序，Python 执行语法预检）
+        static bool Compile(const std::string &file_name, const std::string &lang = "cpp", int wall_timeout_ms = 12000)
         {
             std::string err_path = PathUtil::CompileError(file_name);
             std::string exe_path = PathUtil::Exe(file_name);
-            std::string src_path = PathUtil::Src(file_name);
+            std::string src_path = PathUtil::Src(file_name, lang);
 
             pid_t pid = fork();
             if (pid < 0)
@@ -67,9 +67,23 @@ namespace ns_compiler
                 fsize_rl.rlim_max = 4u * 1024u * 1024u;
                 setrlimit(RLIMIT_FSIZE, &fsize_rl);
 
-                execlp("g++", "g++", "-o", exe_path.c_str(), src_path.c_str(),
-                       "-D", "COMPILER_ONLINE", "-std=c++11",
-                       "-fmax-errors=5", "-fno-diagnostics-show-caret", nullptr);
+                if (lang == "c")
+                {
+                    execlp("gcc", "gcc", "-o", exe_path.c_str(), src_path.c_str(),
+                           "-D", "COMPILER_ONLINE", "-std=c11", "-lm",
+                           "-fmax-errors=5", "-fno-diagnostics-show-caret", nullptr);
+                }
+                else if (lang == "python")
+                {
+                    execlp("python3", "python3", "-I", "-B", "-m", "py_compile",
+                           src_path.c_str(), nullptr);
+                }
+                else
+                {
+                    execlp("g++", "g++", "-o", exe_path.c_str(), src_path.c_str(),
+                           "-D", "COMPILER_ONLINE", "-std=c++17",
+                           "-fmax-errors=5", "-fno-diagnostics-show-caret", nullptr);
+                }
                 _exit(2);
             }
             else
@@ -101,9 +115,10 @@ namespace ns_compiler
                     std::this_thread::sleep_for(std::chrono::milliseconds(20));
                 }
 
-                if (finished && WIFEXITED(status) && WEXITSTATUS(status) == 0 && FileUtil::IsFileExists(exe_path))
+                bool ok_output = (lang == "python") ? true : FileUtil::IsFileExists(exe_path);
+                if (finished && WIFEXITED(status) && WEXITSTATUS(status) == 0 && ok_output)
                 {
-                    OJ_LOG(LogLevel::INFO) << src_path << " 编译成功";
+                    OJ_LOG(LogLevel::INFO) << src_path << " 编译/语法检查成功";
                     return true;
                 }
             }
